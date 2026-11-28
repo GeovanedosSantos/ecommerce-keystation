@@ -2,39 +2,37 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import {
-  User,
-  ScrollText,
-  KeyRound,
-  LogOut,
-} from "lucide-react";
+import { ChevronRight, ShoppingBag } from "lucide-react";
 import { PageContainer } from "@/components/ui/PageContainer/PageContainer";
-import { MOCK_ORDERS } from "@/utils/mock/orders";
+import type { AccountProfile } from "@/core/modules/account/service";
+import type { UserOrder } from "@/core/modules/order/history.service";
+import { formatBRL } from "@/app/(store)/checkout/format";
+import { AccountSidebar } from "../AccountSidebar";
+import {
+  STATUS_CLASS,
+  STATUS_GROUP,
+  STATUS_LABEL,
+  formatDate,
+  pluralGames,
+  type StatusGroup,
+} from "./order-labels";
 import styles from "./orders.module.css";
 
-function formatBRL(value: number) {
-  return `R$ ${value.toFixed(2).replace(".", ",")}`;
+function itemSummary(order: UserOrder): string {
+  const [first, ...rest] = order.items;
+  if (!first) return "Sem itens";
+  return rest.length === 0 ? first.title : `${first.title} + ${rest.length}`;
 }
 
-export function OrdersContent() {
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [selectedOrderId, setSelectedOrderId] = useState<string>(
-    MOCK_ORDERS[0]?.id ?? ""
-  );
+export function OrdersContent({ profile, orders }: { profile: AccountProfile; orders: UserOrder[] }) {
+  const [statusFilter, setStatusFilter] = useState<StatusGroup | "all">("all");
 
-  const filteredOrders = MOCK_ORDERS.filter((order) => {
-    if (statusFilter === "all") return true;
-    return order.status === statusFilter;
-  });
-
-  const selectedOrder =
-    MOCK_ORDERS.find((o) => o.id === selectedOrderId) ?? MOCK_ORDERS[0];
+  const filteredOrders =
+    statusFilter === "all" ? orders : orders.filter((o) => STATUS_GROUP[o.status] === statusFilter);
 
   return (
     <PageContainer>
       <div className={styles.ordersPage}>
-        {/* Breadcrumb */}
         <nav aria-label="Navegação estrutural" className={styles.breadcrumb}>
           <Link href="/">Início</Link>
           <span className={styles.breadcrumbSeparator}>/</span>
@@ -43,81 +41,48 @@ export function OrdersContent() {
           <span className={styles.breadcrumbCurrent}>Meus Pedidos</span>
         </nav>
 
-        {/* Cabeçalho */}
         <div className={styles.headerBlock}>
           <h1 className={styles.title}>Meus Pedidos</h1>
-          <p className={styles.subtitle}>
-            Acompanhe suas compras e acesse os detalhes de cada pedido.
-          </p>
+          <p className={styles.subtitle}>Acompanhe suas compras e acesse os detalhes de cada pedido.</p>
         </div>
 
-        {/* Grid Principal (2 Colunas) */}
         <div className={styles.grid}>
-          {/* Coluna da Esquerda: Sidebar do Usuário */}
-          <aside className={styles.userSidebar} aria-label="Menu da Conta">
-            <div className={styles.userProfileSnippet}>
-              <div className={styles.avatarLarge}>RC</div>
-              <div>
-                <h2 className={styles.userName}>Rafael Costa</h2>
-                <span className={styles.userMemberSince}>
-                  Membro desde setembro de 2026
-                </span>
-              </div>
-            </div>
+          <AccountSidebar profile={profile} active="orders" />
 
-            <nav className={styles.navMenu}>
-              <Link href="/account" className={styles.navItem}>
-                <User size={18} />
-                <span>Meus Dados</span>
-              </Link>
-
-              <Link
-                href="/account/orders"
-                className={`${styles.navItem} ${styles.navItemActive}`}
-              >
-                <ScrollText size={18} />
-                <span>Meus Pedidos</span>
-              </Link>
-
-              <Link href="/account/vault" className={styles.navItem}>
-                <KeyRound size={18} />
-                <span>Minhas Chaves</span>
-              </Link>
-
-              <div className={styles.navDivider} />
-
-              <Link
-                href="/login"
-                className={`${styles.navItem} ${styles.navItemLogout}`}
-              >
-                <LogOut size={18} />
-                <span>Sair</span>
-              </Link>
-            </nav>
-          </aside>
-
-          {/* Coluna da Direita: Histórico e Detalhes */}
           <main className={styles.mainPanel}>
-            {/* Card Superior: Histórico de Compras */}
             <div className={styles.card}>
               <div className={styles.cardHeader}>
                 <h2 className={styles.cardTitle}>Histórico de compras</h2>
 
-                <select
-                  aria-label="Filtrar por status"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className={styles.filterSelect}
-                >
-                  <option value="all">Todos os status</option>
-                  <option value="Aprovado">Aprovado</option>
-                  <option value="Pendente">Pendente</option>
-                  <option value="Cancelado">Cancelado</option>
-                </select>
+                {orders.length > 0 && (
+                  <select
+                    aria-label="Filtrar por status"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as StatusGroup | "all")}
+                    className={styles.filterSelect}
+                  >
+                    <option value="all">Todos os status</option>
+                    {(Object.keys(STATUS_LABEL) as StatusGroup[]).map((group) => (
+                      <option key={group} value={group}>
+                        {STATUS_LABEL[group]}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
-              {/* Tabela de Pedidos */}
-              <div className={styles.tableWrapper}>
+              {orders.length === 0 ? (
+                <div className={styles.emptyState}>
+                  <ShoppingBag size={36} />
+                  <p>Você ainda não fez nenhum pedido.</p>
+                  <Link href="/catalog" className={styles.accessVaultBtn}>
+                    Explorar o catálogo
+                  </Link>
+                </div>
+              ) : filteredOrders.length === 0 ? (
+                <p className={styles.emptyFilter}>Nenhum pedido com este status.</p>
+              ) : (
+                // No celular cada linha vira um card (ver .ordersTable no CSS); `data-label` dá o rótulo.
                 <table className={styles.ordersTable}>
                   <thead>
                     <tr>
@@ -126,143 +91,61 @@ export function OrdersContent() {
                       <th>Itens</th>
                       <th>Valor Total</th>
                       <th>Status</th>
-                      <th>Ações</th>
+                      <th>
+                        <span className={styles.visuallyHidden}>Ações</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredOrders.map((order) => {
-                      const isSelected = order.id === selectedOrder?.id;
-
-                      let statusClass = styles.statusApproved;
-                      if (order.status === "Pendente") statusClass = styles.statusPending;
-                      if (order.status === "Cancelado") statusClass = styles.statusCanceled;
-
+                      const group = STATUS_GROUP[order.status];
+                      const href = `/account/orders/${order.id}`;
                       return (
-                        <tr
-                          key={order.id}
-                          className={`${styles.orderRow} ${
-                            isSelected ? styles.orderRowSelected : ""
-                          }`}
-                          onClick={() => setSelectedOrderId(order.id)}
-                        >
-                          <td className={styles.orderNumber}>
-                            {order.orderNumber}
+                        <tr key={order.id} className={styles.orderRow}>
+                          <td data-label="Pedido" className={styles.orderNumber}>
+                            <Link href={href} className={styles.orderLink}>
+                              {order.number}
+                            </Link>
                           </td>
-                          <td className={styles.orderDate}>{order.date}</td>
-                          <td>
+                          <td data-label="Data" className={styles.orderDate}>
+                            {formatDate(order.createdAt)}
+                          </td>
+                          <td data-label="Itens">
                             <div className={styles.orderItemsCell}>
-                              <span className={styles.orderItemSummary}>
-                                {order.itemSummary}
-                              </span>
-                              <span className={styles.orderItemCount}>
-                                {order.itemCountLabel}
-                              </span>
+                              <span className={styles.orderItemSummary}>{itemSummary(order)}</span>
+                              <span className={styles.orderItemCount}>{pluralGames(order.items.length)}</span>
                             </div>
                           </td>
-                          <td className={styles.orderTotal}>
-                            {formatBRL(order.total)}
+                          <td data-label="Total" className={styles.orderTotal}>
+                            {formatBRL(order.totalCents)}
                           </td>
-                          <td>
-                            <span className={`${styles.statusBadge} ${statusClass}`}>
-                              {order.status}
+                          <td data-label="Status">
+                            <span className={`${styles.statusBadge} ${STATUS_CLASS[group]}`}>
+                              {STATUS_LABEL[group]}
                             </span>
                           </td>
-                          <td>
-                            <button
-                              type="button"
+                          <td className={styles.orderActionCell}>
+                            <Link
+                              href={href}
                               className={styles.detailsBtn}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedOrderId(order.id);
-                              }}
+                              aria-label={`Ver detalhes do pedido ${order.number}`}
                             >
-                              Ver detalhes
-                            </button>
+                              Ver detalhes <ChevronRight size={14} />
+                            </Link>
                           </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
-              </div>
+              )}
 
-              <span className={styles.cardFooterNote}>
-                {MOCK_ORDERS.length} pedidos · Histórico demonstrativo
-              </span>
+              {orders.length > 0 && (
+                <span className={styles.cardFooterNote}>
+                  {orders.length} {orders.length === 1 ? "pedido" : "pedidos"}
+                </span>
+              )}
             </div>
-
-            {/* Card Inferior: Detalhes do Pedido Selecionado */}
-            {selectedOrder && (
-              <div className={styles.detailsCard}>
-                <div className={styles.detailsHeader}>
-                  <h3 className={styles.detailsTitle}>
-                    Detalhes do pedido {selectedOrder.orderNumber}
-                  </h3>
-
-                  <span className={styles.paidBadge}>
-                    {selectedOrder.status === "Aprovado"
-                      ? "Pagamento aprovado"
-                      : `Status: ${selectedOrder.status}`}
-                  </span>
-                </div>
-
-                {/* Lista de Itens do Pedido */}
-                <div className={styles.detailsItemsList}>
-                  {selectedOrder.items.map((item) => (
-                    <div key={item.id} className={styles.detailItemRow}>
-                      <div className={styles.detailItemLeft}>
-                        <div className={styles.detailItemThumb}>
-                          <Image
-                            src={item.coverImage}
-                            alt={item.title}
-                            fill
-                            sizes="72px"
-                            className={styles.detailItemThumbImg}
-                          />
-                        </div>
-                        <div className={styles.detailItemInfo}>
-                          <span className={styles.detailItemTitle}>
-                            {item.title}
-                          </span>
-                          <span className={styles.detailItemSub}>
-                            {item.platform} · {item.keyCount}{" "}
-                            {item.keyCount === 1 ? "chave" : "chaves"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <span className={styles.detailItemPrice}>
-                        {formatBRL(item.price)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Rodapé dos Detalhes */}
-                <div className={styles.detailsFooter}>
-                  <div className={styles.detailsFooterLeft}>
-                    <div>
-                      Compra: {selectedOrder.date} · {selectedOrder.paymentMethod}
-                    </div>
-                    <div>
-                      Total pago:{" "}
-                      <span className={styles.detailsTotalHighlight}>
-                        {formatBRL(selectedOrder.total)}
-                      </span>{" "}
-                      · {selectedOrder.items.length}{" "}
-                      {selectedOrder.items.length === 1
-                        ? "chave digital"
-                        : "chaves digitais"}
-                    </div>
-                  </div>
-
-                  <Link href="/account/vault" className={styles.accessVaultBtn}>
-                    <KeyRound size={16} />
-                    <span>Acessar Minhas Chaves</span>
-                  </Link>
-                </div>
-              </div>
-            )}
           </main>
         </div>
       </div>

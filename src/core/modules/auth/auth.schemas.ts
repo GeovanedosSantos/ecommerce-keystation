@@ -7,24 +7,25 @@ const emailSchema = z
   .max(254, "E-mail muito longo.")
   .pipe(z.email("Informe um e-mail válido."));
 
-const passwordRules = z
+/** Regras de senha do cadastro, reaproveitadas na troca de senha da conta. */
+export const passwordRules = z
   .string()
   .min(8, "Use ao menos 8 caracteres.")
   .max(72, "A senha pode ter no máximo 72 caracteres.")
   .regex(/[A-Za-z]/, "A senha precisa ter ao menos uma letra.")
   .regex(/\d/, "A senha precisa ter ao menos um número.");
 
+/** Nome e sobrenome, como no cadastro. Reaproveitado na edição da conta. */
+export const fullNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Informe seu nome completo.")
+  .max(200, "Nome muito longo.")
+  .refine((value) => value.split(/\s+/).length >= 2, "Informe nome e sobrenome.");
+
 export const registerSchema = z
   .object({
-    fullName: z
-      .string()
-      .trim()
-      .min(1, "Informe seu nome completo.")
-      .max(200, "Nome muito longo.")
-      .refine(
-        (value) => value.split(/\s+/).length >= 2,
-        "Informe nome e sobrenome.",
-      ),
+    fullName: fullNameSchema,
     email: emailSchema,
     password: passwordRules,
     confirmPassword: z.string(),

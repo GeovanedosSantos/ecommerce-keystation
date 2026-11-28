@@ -1,4 +1,5 @@
 import { prisma } from "@/infra/prisma";
+import { splitFullName } from "./full-name";
 import { hashPassword, verifyPassword } from "./password";
 import type { LoginInput, RegisterInput } from "./auth.schemas";
 
@@ -11,17 +12,6 @@ export type LoginResult =
   | { ok: false; error: "INVALID_CREDENTIALS" };
 
 const dummyHashPromise = hashPassword("senha-que-nao-existe");
-
-function splitFullName(fullName: string): {
-  firstName: string;
-  lastName: string;
-} {
-  const [first = "", ...rest] = fullName.trim().split(/\s+/);
-  return {
-    firstName: first.slice(0, 100),
-    lastName: rest.join(" ").slice(0, 100),
-  };
-}
 
 function isUniqueViolation(error: unknown): boolean {
   return (
