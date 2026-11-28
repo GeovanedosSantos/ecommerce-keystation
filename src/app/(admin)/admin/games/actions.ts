@@ -14,19 +14,32 @@ import {
 import { requireAdmin } from "@/core/modules/auth/rbac";
 import { parseKeyBatch } from "@/core/modules/key/schema";
 import { allocateKeysBatch, type AllocateKeysBatchResult } from "@/core/modules/key/service";
+import { createGenre, GenreAlreadyExistsError, type GenreItem } from "@/core/modules/genre/service";
 import {
   createProduct,
   createVariant,
   deleteProduct,
+  listEditionFamilySlugs,
   updateProduct,
   updateVariant,
 } from "@/core/modules/product/service";
+import type { ProductWithVariants, SystemRequirements } from "@/core/modules/product/types";
 import type { Category, ProductStatus } from "@/generated/prisma/enums";
 
 export type ActionFailure = {
   ok: false;
   message: string;
   fieldErrors?: Record<string, string>;
+};
+
+export type SaveGameVariantInput = {
+  id?: string;
+  platformId: string;
+  price: number;
+  status: ProductStatus;
+  releaseDate: string;
+  /** Chaves enviadas junto com uma variant nova (as já salvas usam `allocateKeysBatchAction`). */
+  rawKeys?: string;
 };
 
 export type SaveGameInput = {
@@ -37,26 +50,30 @@ export type SaveGameInput = {
   developer?: string | null;
   publisher?: string | null;
   coverPath?: string | null;
+  trailerYoutubeId?: string | null;
+  systemRequirements?: SystemRequirements | null;
   baseProductId?: string | null;
   genreIds: string[];
   gallery: { path: string; position: number }[];
-  variant: {
-    id?: string;
-    platformId: string;
-    price: number;
-    status: ProductStatus;
-    releaseDate: string;
-  };
-  rawKeys?: string;
+  variants: SaveGameVariantInput[];
 };
 
-export type CreateGameActionResult =
-  | { ok: true; slug: string; keyAllocation?: AllocateKeysBatchResult }
+export type CreateGameActionResult = { ok: true; slug: string } | ActionFailure;
+
+export type UpdateGameActionResult =
+  | {
+      ok: true;
+      slug: string;
+      /** Variants criadas nesta edição, para o formulário passar a tratá-las como salvas. */
+      createdVariants: { id: string; platformId: string; availableKeys: number }[];
+    }
   | ActionFailure;
 
-export type UpdateGameActionResult = { ok: true; slug: string } | ActionFailure;
-
 export type DeleteGameActionResult = { ok: true } | ActionFailure;
+
+export type CreateGenreActionResult =
+  | { ok: true; genre: GenreItem; existed: boolean }
+  | ActionFailure;
 
 export type AllocateKeysActionResult =
   | ({ ok: true } & AllocateKeysBatchResult)
@@ -103,56 +120,68 @@ function revalidateCatalogAndAdmin(slug?: string, previousSlug?: string) {
   revalidatePath("/");
 }
 
+/** A seção "Outras edições" do jogo base e das edições irmãs também mostra este produto. */
+async function revalidateEditionFamily(product: ProductWithVariants) {
+  for (const slug of await listEditionFamilySlugs(product)) {
+    updateTag(productCacheTag(slug));
+  }
+}
+
+/** Campos do produto em comum entre criação e edição, já normalizados. */
+function toProductPayload(input: SaveGameInput) {
+  return {
+    category: input.category,
+    title: input.title,
+    description: input.description,
+    developer: input.developer?.trim() || null,
+    publisher: input.publisher?.trim() || null,
+    coverPath: input.coverPath?.trim() || null,
+    trailerYoutubeId: input.trailerYoutubeId?.trim() || null,
+    systemRequirements: input.systemRequirements ?? null,
+    baseProductId: input.category === "GAME" ? null : input.baseProductId || null,
+    genreIds: input.genreIds,
+    gallery: input.gallery,
+  };
+}
+
+const toVariantPayload = ({ platformId, price, status, releaseDate }: SaveGameVariantInput) => ({
+  platformId,
+  price,
+  status,
+  releaseDate,
+});
+
+/** Aloca as chaves de uma variant recém-criada e devolve quantas ficaram disponíveis. */
+async function allocateRawKeys(variantId: string, rawKeys: string | undefined): Promise<number> {
+  const uniqueKeys = rawKeys ? parseKeyBatch(rawKeys).uniqueKeys : [];
+  if (uniqueKeys.length === 0) return 0;
+  const { totalAvailable } = await allocateKeysBatch({ variantId, keys: uniqueKeys });
+  return totalAvailable;
+}
+
 export async function createAdminGameAction(
   input: SaveGameInput,
 ): Promise<CreateGameActionResult> {
   try {
     await requireAdmin();
 
-    const parsedKeys = input.rawKeys ? parseKeyBatch(input.rawKeys) : null;
-
     const product = await createProduct({
-      category: input.category,
-      title: input.title,
+      ...toProductPayload(input),
       slug: input.slug?.trim() ? input.slug.trim() : undefined,
-      description: input.description,
-      developer: input.developer?.trim() || null,
-      publisher: input.publisher?.trim() || null,
-      coverPath: input.coverPath?.trim() || null,
-      baseProductId:
-        input.category === "GAME" ? null : input.baseProductId || null,
-      genreIds: input.genreIds,
-      gallery: input.gallery,
-      variants: [
-        {
-          platformId: input.variant.platformId,
-          price: input.variant.price,
-          status: input.variant.status,
-          releaseDate: input.variant.releaseDate,
-        },
-      ],
+      variants: input.variants.map(toVariantPayload),
     });
 
-    let keyAllocation: AllocateKeysBatchResult | undefined;
-    const createdVariant = product.variants[0];
-
-    if (createdVariant && parsedKeys && parsedKeys.uniqueKeys.length > 0) {
-      const batch = await allocateKeysBatch({
-        variantId: createdVariant.id,
-        keys: parsedKeys.uniqueKeys,
-      });
-      keyAllocation = {
-        ...batch,
-        duplicateKeys: [
-          ...parsedKeys.internalDuplicates,
-          ...batch.duplicateKeys,
-        ],
-      };
+    for (const variant of input.variants) {
+      const created = product.variants.find((v) => v.platformId === variant.platformId);
+      if (created) {
+        await allocateRawKeys(created.id, variant.rawKeys);
+      }
     }
 
     revalidateCatalogAndAdmin(product.slug);
+    await revalidateEditionFamily(product);
 
-    return { ok: true, slug: product.slug, keyAllocation };
+    return { ok: true, slug: product.slug };
   } catch (error) {
     return mapActionError(error);
   }
@@ -166,38 +195,41 @@ export async function updateAdminGameAction(
     await requireAdmin();
 
     const updated = await updateProduct(currentSlug, {
-      category: input.category,
-      title: input.title,
+      ...toProductPayload(input),
       slug: input.slug?.trim() ? input.slug.trim() : currentSlug,
-      description: input.description,
-      developer: input.developer?.trim() || null,
-      publisher: input.publisher?.trim() || null,
-      coverPath: input.coverPath?.trim() || null,
-      baseProductId:
-        input.category === "GAME" ? null : input.baseProductId || null,
-      genreIds: input.genreIds,
-      gallery: input.gallery,
     });
 
-    if (input.variant.id) {
-      await updateVariant(updated.slug, input.variant.id, {
-        price: input.variant.price,
-        status: input.variant.status,
-        releaseDate: input.variant.releaseDate,
-      });
-    } else {
-      await createVariant(updated.slug, {
-        platformId: input.variant.platformId,
-        price: input.variant.price,
-        status: input.variant.status,
-        releaseDate: input.variant.releaseDate,
-      });
+    const createdVariants: { id: string; platformId: string; availableKeys: number }[] = [];
+    for (const variant of input.variants) {
+      if (variant.id) {
+        const { price, status, releaseDate } = variant;
+        await updateVariant(updated.slug, variant.id, { price, status, releaseDate });
+      } else {
+        const created = await createVariant(updated.slug, toVariantPayload(variant));
+        const availableKeys = await allocateRawKeys(created.id, variant.rawKeys);
+        createdVariants.push({ id: created.id, platformId: created.platformId, availableKeys });
+      }
     }
 
     revalidateCatalogAndAdmin(updated.slug, currentSlug);
+    await revalidateEditionFamily(updated);
 
-    return { ok: true, slug: updated.slug };
+    return { ok: true, slug: updated.slug, createdVariants };
   } catch (error) {
+    return mapActionError(error);
+  }
+}
+
+export async function createGenreAction(name: string): Promise<CreateGenreActionResult> {
+  try {
+    await requireAdmin();
+    const genre = await createGenre({ name });
+    updateTag(CATALOG_FACETS_TAG);
+    return { ok: true, genre, existed: false };
+  } catch (error) {
+    if (error instanceof GenreAlreadyExistsError) {
+      return { ok: true, genre: error.existing, existed: true };
+    }
     return mapActionError(error);
   }
 }
