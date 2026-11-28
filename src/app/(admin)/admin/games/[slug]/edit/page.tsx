@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { NotFoundError } from "@/core/errors";
 import {
@@ -19,6 +20,7 @@ async function EditGameLoader({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  await connection();
 
   let data: Awaited<
     ReturnType<

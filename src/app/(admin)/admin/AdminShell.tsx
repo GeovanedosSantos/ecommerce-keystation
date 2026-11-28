@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,19 +8,35 @@ import {
   LayoutDashboard,
   Gamepad2,
   ReceiptText,
-  Settings,
   ArrowLeft,
+  Users,
+  Percent,
+  TicketPercent,
+  MonitorSmartphone,
+  LifeBuoy,
+  LogOut,
+  UserRound,
+  type LucideIcon,
 } from "lucide-react";
+import { logoutAction } from "@/app/logout/actions";
 import styles from "./admin.module.css";
 
-function getSectionLabel(pathname: string): string {
-  if (pathname.startsWith("/admin/games")) {
-    return "Jogos";
-  }
-  if (pathname.startsWith("/admin/orders")) {
-    return "Pedidos";
-  }
-  return "Visão geral";
+type AdminSection = { href: string; label: string; icon: LucideIcon };
+
+/** Seções do menu lateral; também definem o rótulo do breadcrumb. */
+const SECTIONS: AdminSection[] = [
+  { href: "/admin", label: "Visão geral", icon: LayoutDashboard },
+  { href: "/admin/games", label: "Jogos", icon: Gamepad2 },
+  { href: "/admin/orders", label: "Pedidos", icon: ReceiptText },
+  { href: "/admin/users", label: "Usuários", icon: Users },
+  { href: "/admin/promotions", label: "Promoções", icon: Percent },
+  { href: "/admin/coupons", label: "Cupons", icon: TicketPercent },
+  { href: "/admin/platforms", label: "Plataformas", icon: MonitorSmartphone },
+  { href: "/admin/tickets", label: "Tickets", icon: LifeBuoy },
+];
+
+function isActive(pathname: string, href: string): boolean {
+  return href === "/admin" ? pathname === href : pathname.startsWith(href);
 }
 
 export function AdminShell({
@@ -31,9 +47,15 @@ export function AdminShell({
   adminLabel?: string;
 }) {
   const pathname = usePathname();
-  const isOverview = pathname === "/admin";
-  const isGames = pathname.startsWith("/admin/games");
-  const isOrders = pathname.startsWith("/admin/orders");
+  const current = SECTIONS.find((section) => isActive(pathname, section.href));
+  const navRef = useRef<HTMLElement>(null);
+
+  // No celular o menu vira uma faixa com rolagem: mantém a seção atual visível.
+  useEffect(() => {
+    navRef.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pathname]);
 
   return (
     <div className={styles.adminLayout}>
@@ -53,42 +75,21 @@ export function AdminShell({
 
           <span className={styles.sidebarBadgeText}>ADMINISTRAÇÃO</span>
 
-          <nav className={styles.sidebarNav}>
-            {/* 1. Visão Geral */}
-            <Link
-              href="/admin"
-              className={`${styles.navItem} ${
-                isOverview ? styles.navItemActive : ""
-              }`}
-              aria-current={isOverview ? "page" : undefined}
-            >
-              <LayoutDashboard size={18} />
-              <span>Visão geral</span>
-            </Link>
-
-            {/* 2. Jogos */}
-            <Link
-              href="/admin/games"
-              className={`${styles.navItem} ${
-                isGames ? styles.navItemActive : ""
-              }`}
-              aria-current={isGames ? "page" : undefined}
-            >
-              <Gamepad2 size={18} />
-              <span>Jogos</span>
-            </Link>
-
-            {/* 3. Pedidos */}
-            <Link
-              href="/admin/orders"
-              className={`${styles.navItem} ${
-                isOrders ? styles.navItemActive : ""
-              }`}
-              aria-current={isOrders ? "page" : undefined}
-            >
-              <ReceiptText size={18} />
-              <span>Pedidos</span>
-            </Link>
+          <nav ref={navRef} className={styles.sidebarNav} aria-label="Seções da administração">
+            {SECTIONS.map(({ href, label, icon: Icon }) => {
+              const active = current?.href === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`${styles.navItem} ${active ? styles.navItemActive : ""}`}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
           </nav>
         </div>
 
@@ -99,9 +100,9 @@ export function AdminShell({
             Não é um marketplace.
           </p>
 
-          <Link href="/" className={styles.backToStoreLink}>
+          <Link href="/" className={styles.backToStoreLink} aria-label="Voltar para a loja">
             <ArrowLeft size={16} />
-            <span>Voltar para a loja</span>
+            <span className={styles.backToStoreText}>Voltar para a loja</span>
           </Link>
         </div>
       </aside>
@@ -112,16 +113,28 @@ export function AdminShell({
       <div className={styles.adminMain}>
         <header className={styles.topBar}>
           <nav aria-label="Navegação estrutural" className={styles.breadcrumb}>
-            <span>KeyStation</span>
-            <span>/</span>
-            <span>Administração</span>
-            <span>/</span>
-            <span className={styles.breadcrumbCurrent}>
-              {getSectionLabel(pathname)}
+            <Link href="/admin" className={styles.breadcrumbLink}>
+              Administração
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className={styles.breadcrumbCurrent} aria-current="page">
+              {current?.label ?? "Visão geral"}
             </span>
           </nav>
 
-          <span className={styles.adminBadge}>{adminLabel}</span>
+          <div className={styles.topBarActions}>
+            <span className={styles.adminBadge} title={adminLabel}>
+              <UserRound size={16} aria-hidden="true" />
+              <span className={styles.topBarLabel}>{adminLabel}</span>
+            </span>
+
+            <form action={logoutAction}>
+              <button type="submit" className={styles.logoutBtn} aria-label="Sair da conta">
+                <LogOut size={16} aria-hidden="true" />
+                <span className={styles.topBarLabel}>Sair</span>
+              </button>
+            </form>
+          </div>
         </header>
 
         {children}

@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { Category, ProductStatus } from "@/generated/prisma/enums";
-import type { updateProductSchema } from "./schema";
+import type { systemRequirementsSchema, updateProductSchema } from "./schema";
 
 export type AdminProductVariantItem = {
     id: string;
@@ -34,6 +34,8 @@ export type AdminProductDetail = {
     developer: string | null;
     publisher: string | null;
     coverPath: string | null;
+    trailerYoutubeId: string | null;
+    systemRequirements: SystemRequirements | null;
     baseProductId: string | null;
     genres: { id: string; name: string }[];
     gallery: { path: string; position: number }[];
@@ -47,6 +49,8 @@ export type CatalogOptions = {
     platforms: { id: string; name: string; hasSystemRequirements: boolean }[];
     baseGames: { id: string; title: string; slug: string }[];
 };
+
+export type SystemRequirements = z.infer<typeof systemRequirementsSchema>;
 
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
 

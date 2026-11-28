@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/infra/prisma";
 import { resetDatabase } from "@/test/db";
-import { createProduct, getPublishedEditions } from "./service";
+import { createProduct, getPublishedEditions, listEditionFamilySlugs } from "./service";
 
 beforeEach(resetDatabase);
 afterAll(() => prisma.$disconnect());
@@ -107,5 +107,28 @@ describe("getPublishedEditions", () => {
                 ],
             },
         ]);
+    });
+});
+
+describe("listEditionFamilySlugs", () => {
+    async function product(title: string, category: "GAME" | "DLC" | "SPECIAL_EDITION", baseProductId?: string) {
+        return createProduct({ category, title, description: "x", baseProductId });
+    }
+
+    it("inclui o jogo base e as edições especiais, mesmo sem variant publicada, e deixa DLCs de fora", async () => {
+        const base = await product("Cyberpunk 2077", "GAME");
+        const ultimate = await product("Cyberpunk 2077 Ultimate", "SPECIAL_EDITION", base.id);
+        await product("Cyberpunk 2077 Deluxe", "SPECIAL_EDITION", base.id);
+        const dlc = await product("Phantom Liberty", "DLC", base.id);
+
+        expect((await listEditionFamilySlugs(ultimate)).sort()).toEqual([
+            "cyberpunk-2077",
+            "cyberpunk-2077-deluxe",
+        ]);
+        expect((await listEditionFamilySlugs(base)).sort()).toEqual([
+            "cyberpunk-2077-deluxe",
+            "cyberpunk-2077-ultimate",
+        ]);
+        expect(await listEditionFamilySlugs(dlc)).toEqual([]);
     });
 });

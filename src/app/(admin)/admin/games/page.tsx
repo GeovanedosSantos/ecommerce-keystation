@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { listAdminProducts } from "@/core/modules/product/service";
 import { GamesContent } from "./GamesContent";
 
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 async function GamesListLoader() {
+  await connection();
   const products = await listAdminProducts();
   return <GamesContent products={products} />;
 }

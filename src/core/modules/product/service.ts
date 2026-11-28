@@ -11,6 +11,7 @@ import {
 import { z } from "zod";
 import {
     createProductSchema,
+    systemRequirementsSchema,
     updateProductSchema,
     updateVariantSchema,
     variantSchema,
@@ -27,6 +28,7 @@ import {
     type ProductEdition,
     type ProductWithVariants,
     type PublishedProduct,
+    type SystemRequirements,
     type UpdateProductInput,
     type VariantAvailability,
     type VariantWithPlatform,
@@ -143,6 +145,29 @@ export async function getPublishedEditions(
         orderBy: [{ category: "asc" }, { title: "asc" }],
         select: editionSelect,
     });
+}
+
+/**
+ * Slugs das outras páginas cuja seção "Outras edições" mostra este produto: o jogo base e as
+ * edições especiais da mesma família. DLCs não entram em "Outras edições".
+ */
+export async function listEditionFamilySlugs(
+    product: Pick<ProductWithVariants, "id" | "category" | "baseProductId">,
+): Promise<string[]> {
+    if (product.category === Category.DLC) {
+        return [];
+    }
+
+    const baseId = product.baseProductId ?? product.id;
+    const family = await prisma.product.findMany({
+        where: {
+            id: { not: product.id },
+            OR: [{ id: baseId }, { baseProductId: baseId, category: Category.SPECIAL_EDITION }],
+        },
+        select: { slug: true },
+    });
+
+    return family.map(({ slug }) => slug);
 }
 
 // `take: 1` aninhado num findMany de várias variants não vira LIMIT no SQL; findFirst por variant vira.
@@ -464,6 +489,11 @@ export async function listAdminProducts(search?: string): Promise<AdminProductLi
     }));
 }
 
+function parseStoredRequirements(value: unknown): SystemRequirements | null {
+    const parsed = systemRequirementsSchema.safeParse(value);
+    return parsed.success ? parsed.data : null;
+}
+
 /** Busca um produto completo para edição no painel administrativo. */
 export async function getAdminProductBySlug(slug: string): Promise<AdminProductDetail> {
     const product = await prisma.product.findUnique({
@@ -494,6 +524,8 @@ export async function getAdminProductBySlug(slug: string): Promise<AdminProductD
         developer: product.developer,
         publisher: product.publisher,
         coverPath: product.coverPath,
+        trailerYoutubeId: product.trailerYoutubeId,
+        systemRequirements: parseStoredRequirements(product.systemRequirements),
         baseProductId: product.baseProductId,
         genres: product.genres,
         gallery: product.gallery,

@@ -13,22 +13,29 @@ import {
   ShoppingCart,
   CheckCircle2,
   AlertCircle,
-  KeyRound,
-  Upload,
   Star,
 } from "lucide-react";
 import type {
   AdminProductDetail,
   CatalogOptions,
 } from "@/core/modules/product/types";
-import { slugify } from "@/core/modules/product/slugify";
-import { parseKeyBatch } from "@/core/modules/key/schema";
+import { slugify } from "@/utils/formatter/slugify";
+import { extractYoutubeId } from "@/utils/formatter/youtube";
 import { Category, ProductStatus } from "@/generated/prisma/enums";
 import {
   allocateKeysBatchAction,
   createAdminGameAction,
   updateAdminGameAction,
+  type SaveGameInput,
 } from "./actions";
+import { GenrePicker } from "./GenrePicker";
+import {
+  SystemRequirementsField,
+  draftToRequirements,
+  requirementsToDraft,
+} from "./SystemRequirementsField";
+import { TrailerField } from "./TrailerField";
+import { VariantsEditor, newVariantDraft, type VariantDraft } from "./VariantsEditor";
 import styles from "../admin.module.css";
 
 type UploadedImageItem = {
@@ -49,9 +56,8 @@ function parsePriceInput(raw: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function formatPricePreview(raw: string): string {
-  const numeric = parsePriceInput(raw);
-  return `R$ ${numeric.toFixed(2).replace(".", ",")}`;
+function formatPricePreview(value: number): string {
+  return `R$ ${value.toFixed(2).replace(".", ",")}`;
 }
 
 export function GameForm({
@@ -62,7 +68,6 @@ export function GameForm({
 }: GameFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const initialVariant = initialProduct?.variants[0];
 
   const [category, setCategory] = useState<Category>(
     initialProduct?.category ?? Category.GAME,
@@ -81,18 +86,33 @@ export function GameForm({
   const [genreIds, setGenreIds] = useState<string[]>(
     initialProduct?.genres.map((g) => g.id) ?? [],
   );
+  const [genres, setGenres] = useState(options.genres);
 
-  const [platformId, setPlatformId] = useState(
-    initialVariant?.platformId ?? options.platforms[0]?.id ?? "",
+  const [variants, setVariants] = useState<VariantDraft[]>(() => {
+    if (initialProduct && initialProduct.variants.length > 0) {
+      return initialProduct.variants.map((v) => ({
+        key: v.id,
+        id: v.id,
+        platformId: v.platformId,
+        priceText: v.price.toFixed(2).replace(".", ","),
+        releaseDate: v.releaseDate,
+        status: v.status,
+        rawKeys: "",
+        keyStats: v.keyStats,
+      }));
+    }
+    const firstPlatform = options.platforms[0];
+    return firstPlatform
+      ? [{ ...newVariantDraft(firstPlatform.id, defaultReleaseDate), key: `new-${firstPlatform.id}` }]
+      : [];
+  });
+
+  const [trailerInput, setTrailerInput] = useState(initialProduct?.trailerYoutubeId ?? "");
+  const [requirementsEnabled, setRequirementsEnabled] = useState(
+    Boolean(initialProduct?.systemRequirements),
   );
-  const [priceText, setPriceText] = useState(
-    initialVariant ? initialVariant.price.toFixed(2).replace(".", ",") : "99,90",
-  );
-  const [releaseDate, setReleaseDate] = useState(
-    initialVariant?.releaseDate ?? defaultReleaseDate,
-  );
-  const [status, setStatus] = useState<ProductStatus>(
-    initialVariant?.status ?? ProductStatus.PUBLISHED,
+  const [requirements, setRequirements] = useState(() =>
+    requirementsToDraft(initialProduct?.systemRequirements ?? null),
   );
 
   const [images, setImages] = useState<UploadedImageItem[]>(() => {
@@ -113,11 +133,6 @@ export function GameForm({
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
 
-  const [rawKeys, setRawKeys] = useState("");
-  const [keyStats, setKeyStats] = useState(
-    initialVariant?.keyStats ?? { available: 0, reserved: 0, sold: 0 },
-  );
-
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
@@ -125,20 +140,17 @@ export function GameForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isPending, startTransition] = useTransition();
 
-  const parsedBatch = useMemo(() => parseKeyBatch(rawKeys), [rawKeys]);
+  const platformsWithRequirements = useMemo(
+    () =>
+      options.platforms.filter(
+        (p) => p.hasSystemRequirements && variants.some((v) => v.platformId === p.id),
+      ),
+    [options.platforms, variants],
+  );
 
-  const selectedPlatformName = useMemo(() => {
-    return (
-      options.platforms.find((p) => p.id === platformId)?.name ?? "Plataforma"
-    );
-  }, [options.platforms, platformId]);
-
-  const selectedGenreNames = useMemo(() => {
-    const names = options.genres
-      .filter((g) => genreIds.includes(g.id))
-      .map((g) => g.name);
-    return names.length > 0 ? names.slice(0, 2).join(" · ") : category;
-  }, [options.genres, genreIds, category]);
+  const previewPrice = variants.length
+    ? Math.min(...variants.map((v) => parsePriceInput(v.priceText)))
+    : 0;
 
   function handleTitleChange(value: string) {
     setTitle(value);
@@ -151,6 +163,15 @@ export function GameForm({
     setGenreIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
+  }
+
+  function addGenre(genre: { id: string; name: string }) {
+    setGenres((prev) =>
+      prev.some((g) => g.id === genre.id)
+        ? prev
+        : [...prev, genre].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+    );
+    setGenreIds((prev) => (prev.includes(genre.id) ? prev : [...prev, genre.id]));
   }
 
   async function uploadFiles(files: FileList | null) {
@@ -232,19 +253,33 @@ export function GameForm({
     });
   }
 
-  function handleAllocateKeysNow() {
-    if (!initialVariant?.id) return;
+  function handleAllocateKeys(variant: VariantDraft) {
+    if (!variant.id) return;
+    const variantId = variant.id;
 
     startTransition(async () => {
       setFeedback(null);
-      const res = await allocateKeysBatchAction(initialVariant.id, rawKeys);
+      const res = await allocateKeysBatchAction(variantId, variant.rawKeys);
       if (!res.ok) {
         setFeedback({ type: "error", message: res.message });
         return;
       }
 
-      setKeyStats((prev) => ({ ...prev, available: res.totalAvailable }));
-      setRawKeys("");
+      setVariants((prev) =>
+        prev.map((v) =>
+          v.id === variantId
+            ? {
+                ...v,
+                rawKeys: "",
+                keyStats: {
+                  reserved: v.keyStats?.reserved ?? 0,
+                  sold: v.keyStats?.sold ?? 0,
+                  available: res.totalAvailable,
+                },
+              }
+            : v,
+        ),
+      );
       const duplicatesNote =
         res.duplicateKeys.length > 0
           ? ` (${res.duplicateKeys.length} duplicada(s) ignorada(s))`
@@ -262,21 +297,26 @@ export function GameForm({
     setFeedback(null);
     setFieldErrors({});
 
-    if (!platformId) {
+    if (variants.length === 0) {
       setFeedback({
         type: "error",
-        message: "Selecione uma plataforma antes de salvar.",
+        message: "Adicione ao menos uma plataforma antes de salvar.",
       });
       return;
     }
 
-    const numericPrice = parsePriceInput(priceText);
+    const trailerYoutubeId = trailerInput.trim() ? extractYoutubeId(trailerInput) : null;
+    if (trailerInput.trim() && !trailerYoutubeId) {
+      setFeedback({ type: "error", message: "O link do trailer não é um vídeo do YouTube válido." });
+      return;
+    }
+
     const activeCover = coverPath ?? images[0]?.path ?? null;
     const gallery = images
       .filter((img) => img.path !== activeCover)
       .map((img, index) => ({ path: img.path, position: index }));
 
-    const payload = {
+    const payload: SaveGameInput = {
       category,
       title,
       slug,
@@ -284,17 +324,23 @@ export function GameForm({
       developer: developer || null,
       publisher: publisher || null,
       coverPath: activeCover,
+      trailerYoutubeId,
+      // Sem plataforma que exiba requisitos, não há onde mostrá-los: grava vazio.
+      systemRequirements:
+        requirementsEnabled && platformsWithRequirements.length > 0
+          ? draftToRequirements(requirements)
+          : null,
       baseProductId: category === Category.GAME ? null : baseProductId || null,
       genreIds,
       gallery,
-      variant: {
-        id: initialVariant?.id,
-        platformId,
-        price: numericPrice,
-        status,
-        releaseDate,
-      },
-      rawKeys: mode === "create" ? rawKeys : undefined,
+      variants: variants.map((v) => ({
+        id: v.id,
+        platformId: v.platformId,
+        price: parsePriceInput(v.priceText),
+        status: v.status,
+        releaseDate: v.releaseDate,
+        rawKeys: v.id ? undefined : v.rawKeys,
+      })),
     };
 
     startTransition(async () => {
@@ -319,6 +365,19 @@ export function GameForm({
         return;
       }
 
+      setVariants((prev) =>
+        prev.map((v) => {
+          const created = res.createdVariants.find((c) => c.platformId === v.platformId);
+          return v.id || !created
+            ? v
+            : {
+                ...v,
+                id: created.id,
+                rawKeys: "",
+                keyStats: { available: created.availableKeys, reserved: 0, sold: 0 },
+              };
+        }),
+      );
       setFeedback({
         type: "success",
         message: "Alterações salvas com sucesso!",
@@ -332,7 +391,7 @@ export function GameForm({
   }
 
   const previewCover = coverPath ?? images[0]?.path ?? "/globe.svg";
-  const isPublished = status === ProductStatus.PUBLISHED;
+  const isPublished = variants.some((v) => v.status === ProductStatus.PUBLISHED);
 
   return (
     <form className={styles.contentArea} onSubmit={handleSubmit}>
@@ -365,7 +424,7 @@ export function GameForm({
               : `Editar: ${initialProduct?.title}`}
           </h1>
           <p className={styles.sectionSubtitle}>
-            Configure informações, imagens, preço e alocação de chaves em lote no estoque.
+            Configure informações, plataformas, preço, imagens, trailer, requisitos e chaves no estoque.
           </p>
         </div>
       </div>
@@ -526,113 +585,24 @@ export function GameForm({
               </div>
             </div>
 
-            <div className={styles.inputGroup}>
-              <span className={styles.inputLabel}>Gêneros</span>
-              <div className={styles.genreChips}>
-                {options.genres.map((genre) => {
-                  const selected = genreIds.includes(genre.id);
-                  return (
-                    <button
-                      key={genre.id}
-                      type="button"
-                      onClick={() => toggleGenre(genre.id)}
-                      className={`${styles.genreChip} ${
-                        selected ? styles.genreChipSelected : ""
-                      }`}
-                    >
-                      {genre.name}
-                    </button>
-                  );
-                })}
-                {options.genres.length === 0 && (
-                  <span className={styles.compatNote}>
-                    Nenhum gênero cadastrado no banco.
-                  </span>
-                )}
-              </div>
-            </div>
+            <GenrePicker
+              genres={genres}
+              selectedIds={genreIds}
+              onToggle={toggleGenre}
+              onAdd={addGenre}
+            />
           </div>
 
-          {/* 2. Preço e publicação */}
-          <div className={styles.formCard}>
-            <h3 className={styles.cardTitleH3}>Preço e publicação</h3>
-
-            <div className={styles.row2}>
-              <div className={styles.inputGroup}>
-                <label htmlFor="platform" className={styles.inputLabel}>
-                  Plataforma *
-                </label>
-                <select
-                  id="platform"
-                  value={platformId}
-                  onChange={(e) => setPlatformId(e.target.value)}
-                  disabled={mode === "edit" && Boolean(initialVariant)}
-                  className={styles.inputField}
-                >
-                  {options.platforms.map((platform) => (
-                    <option key={platform.id} value={platform.id}>
-                      {platform.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className={styles.inputGroup}>
-                <label htmlFor="sale-price" className={styles.inputLabel}>
-                  Preço de venda (R$) *
-                </label>
-                <input
-                  id="sale-price"
-                  type="text"
-                  required
-                  value={priceText}
-                  onChange={(e) => setPriceText(e.target.value)}
-                  placeholder="149,90"
-                  className={styles.inputField}
-                />
-                {fieldErrors["variants.0.price"] && (
-                  <span className={styles.fieldError}>
-                    {fieldErrors["variants.0.price"]}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className={styles.row2}>
-              <div className={styles.inputGroup}>
-                <label htmlFor="release-date" className={styles.inputLabel}>
-                  Data de lançamento *
-                </label>
-                <input
-                  id="release-date"
-                  type="date"
-                  required
-                  value={releaseDate}
-                  onChange={(e) => setReleaseDate(e.target.value)}
-                  className={styles.inputField}
-                />
-              </div>
-
-              <div className={styles.inputGroup}>
-                <label htmlFor="product-status" className={styles.inputLabel}>
-                  Status no catálogo
-                </label>
-                <select
-                  id="product-status"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as ProductStatus)}
-                  className={styles.inputField}
-                >
-                  <option value={ProductStatus.PUBLISHED}>
-                    Publicado (visível na loja)
-                  </option>
-                  <option value={ProductStatus.DISABLED}>
-                    Rascunho / Desativado
-                  </option>
-                </select>
-              </div>
-            </div>
-          </div>
+          {/* 2. Plataformas, preço e chaves */}
+          <VariantsEditor
+            variants={variants}
+            onChange={setVariants}
+            platforms={options.platforms}
+            defaultReleaseDate={defaultReleaseDate}
+            fieldErrors={fieldErrors}
+            isPending={isPending}
+            onAllocateKeys={handleAllocateKeys}
+          />
 
           {/* 3. Upload de Imagens (Capa / Banner e Galeria) */}
           <div className={styles.formCard}>
@@ -710,10 +680,10 @@ export function GameForm({
                           className={styles.uploadedFileThumb}
                         />
                         <div className={styles.uploadedFileInfo}>
-                          <span className={styles.uploadedFileName}>
+                          <span className={styles.uploadedFileName} title={item.label}>
                             {item.label}
                           </span>
-                          <span className={styles.uploadedFileMeta}>
+                          <span className={styles.uploadedFileMeta} title={item.path}>
                             {item.path}
                           </span>
                         </div>
@@ -751,65 +721,24 @@ export function GameForm({
             )}
           </div>
 
-          {/* 4. Alocação de Chaves em Lote */}
-          <div className={styles.formCard}>
-            <div className={styles.cardHeaderWithBadge}>
-              <h3 className={styles.cardTitleH3}>
-                Alocação de chaves em lote no estoque
-              </h3>
-              <KeyRound size={18} className={styles.metricIcon} />
-            </div>
+          {/* 4. Trailer */}
+          <TrailerField
+            value={trailerInput}
+            onChange={setTrailerInput}
+            error={fieldErrors.trailerYoutubeId}
+          />
 
-            {mode === "edit" && (
-              <div className={styles.keyStatsRow}>
-                <span className={styles.keyStatPill}>
-                  Disponíveis: <strong>{keyStats.available}</strong>
-                </span>
-                <span className={styles.keyStatPill}>
-                  Reservadas: <strong>{keyStats.reserved}</strong>
-                </span>
-                <span className={styles.keyStatPill}>
-                  Vendidas: <strong>{keyStats.sold}</strong>
-                </span>
-              </div>
-            )}
-
-            <div className={styles.inputGroup}>
-              <label htmlFor="batch-keys" className={styles.inputLabel}>
-                Chaves digitais (uma por linha ou separadas por vírgula)
-              </label>
-              <textarea
-                id="batch-keys"
-                rows={4}
-                value={rawKeys}
-                onChange={(e) => setRawKeys(e.target.value)}
-                placeholder={"AAAAA-BBBBB-CCCCC\nDDDDD-EEEEE-FFFFF"}
-                className={`${styles.inputField} ${styles.textareaField}`}
-              />
-            </div>
-
-            <div className={styles.keysSummaryRow}>
-              <span>
-                {parsedBatch.uniqueKeys.length} chave(s) única(s) pronta(s)
-                {parsedBatch.internalDuplicates.length > 0 &&
-                  ` · ${parsedBatch.internalDuplicates.length} repetida(s) no texto`}
-              </span>
-
-              {mode === "edit" && initialVariant && (
-                <button
-                  type="button"
-                  disabled={
-                    isPending || parsedBatch.uniqueKeys.length === 0
-                  }
-                  onClick={handleAllocateKeysNow}
-                  className={styles.draftActionBtn}
-                >
-                  <Upload size={15} />
-                  <span>Alocar chaves no estoque</span>
-                </button>
-              )}
-            </div>
-          </div>
+          {/* 5. Requisitos de sistema (só para plataformas que os exibem, ex: PC) */}
+          {platformsWithRequirements.length > 0 && (
+            <SystemRequirementsField
+              enabled={requirementsEnabled}
+              onEnabledChange={setRequirementsEnabled}
+              value={requirements}
+              onChange={setRequirements}
+              platformNames={platformsWithRequirements.map((p) => p.name)}
+              fieldErrors={fieldErrors}
+            />
+          )}
 
           {/* Barra de Ações */}
           <div className={styles.formActionBar}>
@@ -853,18 +782,10 @@ export function GameForm({
                   unoptimized
                   className={styles.livePreviewImg}
                 />
-                <span className={styles.livePreviewTagNeon}>
-                  {(title || "NOVO JOGO").toUpperCase()}
-                </span>
-                <span className={styles.livePreviewPlatform}>
-                  {selectedPlatformName.toUpperCase()}
-                </span>
+                <span className={styles.livePreviewPlatform}>Plataforma</span>
               </div>
 
               <div className={styles.livePreviewBody}>
-                <span className={styles.livePreviewCategory}>
-                  {selectedGenreNames}
-                </span>
                 <h4 className={styles.livePreviewTitle}>
                   {title || "Título do jogo"}
                 </h4>
@@ -874,7 +795,8 @@ export function GameForm({
 
                 <div className={styles.livePreviewPriceRow}>
                   <span className={styles.livePreviewPrice}>
-                    {formatPricePreview(priceText)}
+                    {variants.length > 1 && "A partir de "}
+                    {formatPricePreview(previewPrice)}
                   </span>
                   <div className={styles.livePreviewCartBtn}>
                     <ShoppingCart size={16} />
