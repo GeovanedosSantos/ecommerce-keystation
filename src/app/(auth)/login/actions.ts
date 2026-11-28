@@ -41,5 +41,5 @@ export async function loginAction(
   }
 
   await setSessionCookie({ userId: result.userId, role: result.role });
-  redirect("/");
+  redirect(result.role === "ADMIN" ? "/admin" : "/");
 }
