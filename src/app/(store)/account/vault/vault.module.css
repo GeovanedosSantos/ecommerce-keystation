@@ -63,101 +63,9 @@
 /* Grid Principal (Sidebar 280px + Conteúdo) */
 .grid {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
-}
-
-/* Sidebar do Usuário (Coluna da Esquerda) */
-.userSidebar {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  padding: 1.75rem 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
-}
-
-.userProfileSnippet {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-.avatarLarge {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 50%;
-  background: radial-gradient(circle at center, rgba(139, 92, 246, 0.35) 0%, rgba(30, 41, 59, 1) 100%);
-  border: 2px solid var(--primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #FFFFFF;
-  box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
-}
-
-.userName {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.userMemberSince {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.navMenu {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.navItem {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: all 0.2s ease;
-  background: transparent;
-  border: none;
-}
-
-.navItem:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-  color: var(--text-main);
-}
-
-.navItemActive {
-  background-color: rgba(139, 92, 246, 0.18);
-  color: #FFFFFF;
-  font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--primary);
-}
-
-.navDivider {
-  height: 1px;
-  background-color: var(--border-color);
-  margin: 0.5rem 0;
-}
-
-.navItemLogout {
-  color: #F87171;
-}
-
-.navItemLogout:hover {
-  background-color: rgba(239, 68, 68, 0.12);
-  color: #EF4444;
 }
 
 /* Coluna da Direita (Painel do Cofre) */
@@ -165,6 +73,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
+  min-width: 0;
 }
 
 /* Linha de Estatísticas (3 cards) */
@@ -598,17 +507,11 @@
 }
 
 /* Rodapé Informativo */
-.footerDisclaimer {
-  text-align: center;
-  font-size: 0.78rem;
-  color: #64748B;
-  padding: 0.5rem 0;
-}
 
 /* Responsividade */
 @media (max-width: 960px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .statsGrid {
@@ -630,4 +533,42 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+.gameTitleLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gameTitleLink:hover {
+  color: var(--secondary);
+}
+
+.revealBtn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.keyError {
+  font-size: 0.8rem;
+  color: #F87171;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+}
+
+.emptyFilter {
+  padding: 1.5rem 0;
+  text-align: center;
+  color: var(--text-secondary);
 }

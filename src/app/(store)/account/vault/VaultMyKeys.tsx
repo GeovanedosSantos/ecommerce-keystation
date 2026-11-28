@@ -1,13 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  User,
-  ScrollText,
   KeyRound,
-  LogOut,
   ShieldCheck,
   ArrowRight,
   Headphones,
@@ -17,54 +14,67 @@ import {
   Check,
 } from "lucide-react";
 import { PageContainer } from "@/components/ui/PageContainer/PageContainer";
-import { VAULT_KEYS, type VaultKey } from "@/utils/mock/vault";
+import type { AccountProfile } from "@/core/modules/account/service";
+import type { UserKey } from "@/core/modules/order/history.service";
+import { AccountSidebar } from "../AccountSidebar";
+import { revealKeyAction } from "./actions";
 import styles from "./vault.module.css";
 
 type TabFilter = "all" | "hidden" | "revealed";
 
+// Fuso fixo: o mesmo texto no servidor e no navegador.
+const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeZone: "America/Sao_Paulo",
+});
+
 interface VaultKeyCardProps {
-  item: VaultKey;
-  onReveal?: (id: string) => void;
+  item: UserKey;
+  onRevealed: (id: string, keyCode: string) => void;
 }
 
-function VaultKeyCard({ item, onReveal }: VaultKeyCardProps) {
-  const [isRevealed, setIsRevealed] = useState(item.initialRevealed ?? false);
+function VaultKeyCard({ item, onRevealed }: VaultKeyCardProps) {
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   function handleReveal() {
-    setIsRevealed(true);
-    if (onReveal) {
-      onReveal(item.id);
-    }
+    setError(null);
+    startTransition(async () => {
+      const result = await revealKeyAction(item.id);
+      if (result.ok) {
+        onRevealed(item.id, result.keyCode);
+      } else {
+        setError(result.message);
+      }
+    });
   }
 
   async function handleCopy() {
+    if (!item.keyCode) return;
     try {
-      await navigator.clipboard.writeText(item.key);
+      await navigator.clipboard.writeText(item.keyCode);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Fallback
+      setError("Não foi possível copiar. Selecione o código e copie manualmente.");
     }
   }
 
   return (
     <div className={styles.gameCard}>
-      {/* Banner Superior com Badges */}
       <div className={styles.cardBanner}>
         <Image
-          src={item.coverImage}
-          alt={item.gameTitle}
+          src={item.coverPath ?? "/globe.svg"}
+          alt={item.title}
           fill
           sizes="(max-width: 960px) 100vw, 50vw"
           className={styles.bannerImg}
         />
         <div className={styles.bannerOverlay} />
 
-        {isRevealed ? (
-          <span className={styles.badgeRevealed}>
-            CHAVE REVELADA
-          </span>
+        {item.revealed ? (
+          <span className={styles.badgeRevealed}>CHAVE REVELADA</span>
         ) : (
           <span className={styles.badgeProtected}>
             <span className={styles.badgeProtectedDot} />
@@ -72,34 +82,32 @@ function VaultKeyCard({ item, onReveal }: VaultKeyCardProps) {
           </span>
         )}
 
-        <span className={styles.badgePlatform}>
-          {item.platform}
-        </span>
+        <span className={styles.badgePlatform}>{item.platform}</span>
       </div>
 
-      {/* Conteúdo do Card */}
       <div className={styles.cardBody}>
         <div className={styles.gameHeader}>
-          <h3 className={styles.gameTitle}>{item.gameTitle}</h3>
+          <h3 className={styles.gameTitle}>
+            <Link href={`/products/${item.slug}`} className={styles.gameTitleLink}>
+              {item.title}
+            </Link>
+          </h3>
           <div className={styles.gameMeta}>
             <div>
-              Comprado em {item.purchaseDate} · Pedido {item.orderNumber}
+              Comprado em {dateFormatter.format(new Date(item.purchasedAt))} · Pedido {item.orderNumber}
             </div>
-            <div>
-              Plataforma: {item.platform} · Região: {item.region}
-            </div>
+            <div>Plataforma: {item.platform}</div>
           </div>
         </div>
 
-        {/* Seção da Chave */}
         <div className={styles.keySection}>
           <span className={styles.keyLabel}>
-            {isRevealed ? "CÓDIGO DE ATIVAÇÃO" : "SUA CHAVE ESTÁ OCULTA"}
+            {item.revealed ? "CÓDIGO DE ATIVAÇÃO" : "SUA CHAVE ESTÁ OCULTA"}
           </span>
 
-          {isRevealed ? (
+          {item.revealed ? (
             <div className={styles.keyBoxRevealed}>
-              <span className={styles.revealedCode}>{item.key}</span>
+              <span className={styles.revealedCode}>{item.keyCode}</span>
             </div>
           ) : (
             <div className={styles.keyBoxHidden}>
@@ -108,14 +116,13 @@ function VaultKeyCard({ item, onReveal }: VaultKeyCardProps) {
             </div>
           )}
 
-          {/* Botão de Ação */}
-          {isRevealed ? (
+          {item.revealed ? (
             <div className={styles.actionsRow}>
               <button
                 type="button"
                 className={styles.copyBtn}
                 onClick={handleCopy}
-                aria-label={`Copiar chave de ${item.gameTitle}`}
+                aria-label={`Copiar chave de ${item.title}`}
               >
                 <Copy size={16} />
                 <span>Copiar</span>
@@ -133,16 +140,23 @@ function VaultKeyCard({ item, onReveal }: VaultKeyCardProps) {
               type="button"
               className={styles.revealBtn}
               onClick={handleReveal}
-              aria-label={`Revelar chave de ${item.gameTitle}`}
+              disabled={isPending}
+              aria-label={`Revelar chave de ${item.title}`}
             >
               <Eye size={18} />
-              <span>Revelar Chave</span>
+              <span>{isPending ? "Revelando..." : "Revelar Chave"}</span>
             </button>
           )}
 
+          {error && (
+            <p className={styles.keyError} role="alert">
+              {error}
+            </p>
+          )}
+
           <p className={styles.keyNote}>
-            {isRevealed
-              ? "Chave demonstrativa e não ativável. Feedback de cópia ilustrativo."
+            {item.revealed
+              ? "Ative o código na plataforma indicada. Não compartilhe a chave com ninguém."
               : "Revele somente quando for ativar o jogo. Não compartilhe o código."}
           </p>
         </div>
@@ -151,33 +165,21 @@ function VaultKeyCard({ item, onReveal }: VaultKeyCardProps) {
   );
 }
 
-export function VaultMyKeys() {
-  const [revealedIds, setRevealedIds] = useState<Set<string>>(() => {
-    const initial = new Set<string>();
-    VAULT_KEYS.forEach((k) => {
-      if (k.initialRevealed) initial.add(k.id);
-    });
-    return initial;
-  });
-
+export function VaultMyKeys({ profile, keys }: { profile: AccountProfile; keys: UserKey[] }) {
+  const [items, setItems] = useState(keys);
   const [activeTab, setActiveTab] = useState<TabFilter>("all");
 
-  function handleReveal(id: string) {
-    setRevealedIds((prev) => {
-      const next = new Set(prev);
-      next.add(id);
-      return next;
-    });
+  function handleRevealed(id: string, keyCode: string) {
+    setItems((prev) => prev.map((k) => (k.id === id ? { ...k, revealed: true, keyCode } : k)));
   }
 
-  const totalKeys = VAULT_KEYS.length;
-  const revealedCount = revealedIds.size;
+  const totalKeys = items.length;
+  const revealedCount = items.filter((k) => k.revealed).length;
   const hiddenCount = totalKeys - revealedCount;
 
-  const filteredKeys = VAULT_KEYS.filter((key) => {
-    const isRevealed = revealedIds.has(key.id);
-    if (activeTab === "hidden") return !isRevealed;
-    if (activeTab === "revealed") return isRevealed;
+  const filteredKeys = items.filter((key) => {
+    if (activeTab === "hidden") return !key.revealed;
+    if (activeTab === "revealed") return key.revealed;
     return true;
   });
 
@@ -204,48 +206,7 @@ export function VaultMyKeys() {
 
         {/* Grid Principal (2 Colunas) */}
         <div className={styles.grid}>
-          {/* Coluna da Esquerda: Sidebar do Usuário */}
-          <aside className={styles.userSidebar} aria-label="Menu da Conta">
-            <div className={styles.userProfileSnippet}>
-              <div className={styles.avatarLarge}>RC</div>
-              <div>
-                <h2 className={styles.userName}>Rafael Costa</h2>
-                <span className={styles.userMemberSince}>
-                  Membro desde setembro de 2026
-                </span>
-              </div>
-            </div>
-
-            <nav className={styles.navMenu}>
-              <Link href="/account" className={styles.navItem}>
-                <User size={18} />
-                <span>Meus Dados</span>
-              </Link>
-
-              <Link href="/account/orders" className={styles.navItem}>
-                <ScrollText size={18} />
-                <span>Meus Pedidos</span>
-              </Link>
-
-              <Link
-                href="/account/vault"
-                className={`${styles.navItem} ${styles.navItemActive}`}
-              >
-                <KeyRound size={18} />
-                <span>Minhas Chaves</span>
-              </Link>
-
-              <div className={styles.navDivider} />
-
-              <Link
-                href="/login"
-                className={`${styles.navItem} ${styles.navItemLogout}`}
-              >
-                <LogOut size={18} />
-                <span>Sair</span>
-              </Link>
-            </nav>
-          </aside>
+          <AccountSidebar profile={profile} active="vault" />
 
           {/* Coluna da Direita: Painel do Cofre */}
           <main className={styles.mainPanel}>
@@ -277,7 +238,7 @@ export function VaultMyKeys() {
               <div className={styles.alertBody}>
                 <h3 className={styles.alertTitle}>Antes de revelar sua chave</h3>
                 <p className={styles.alertText}>
-                  Confira a conta Steam e a região de ativação. Visualizar ou ativar
+                  Confira a conta da plataforma (Steam, PlayStation, Xbox...) e a região de ativação. Visualizar ou ativar
                   um código pode afetar a análise de devolução, sem eliminar
                   automaticamente seus direitos legais.
                 </p>
@@ -331,15 +292,25 @@ export function VaultMyKeys() {
             </div>
 
             {/* Grid dos Cards de Jogos */}
-            <div className={styles.keysGrid}>
-              {filteredKeys.map((item) => (
-                <VaultKeyCard
-                  key={item.id}
-                  item={item}
-                  onReveal={handleReveal}
-                />
-              ))}
-            </div>
+            {totalKeys === 0 ? (
+              <div className={styles.emptyState}>
+                <KeyRound size={36} />
+                <p>Você ainda não tem chaves. Elas aparecem aqui assim que o pagamento é aprovado.</p>
+                <Link href="/catalog" className={styles.supportBtn}>
+                  Explorar o catálogo
+                </Link>
+              </div>
+            ) : filteredKeys.length === 0 ? (
+              <p className={styles.emptyFilter}>
+                {activeTab === "hidden" ? "Nenhuma chave oculta." : "Nenhuma chave revelada ainda."}
+              </p>
+            ) : (
+              <div className={styles.keysGrid}>
+                {filteredKeys.map((item) => (
+                  <VaultKeyCard key={item.id} item={item} onRevealed={handleRevealed} />
+                ))}
+              </div>
+            )}
 
             {/* Card de Suporte / Problema na Ativação */}
             <div className={styles.supportCard}>
@@ -356,10 +327,6 @@ export function VaultMyKeys() {
               </Link>
             </div>
 
-            {/* Rodapé Informativo */}
-            <p className={styles.footerDisclaimer}>
-              Inventário demonstrativo · As duas chaves pertencem ao pedido #12345.
-            </p>
           </main>
         </div>
       </div>
