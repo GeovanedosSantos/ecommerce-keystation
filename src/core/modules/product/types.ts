@@ -97,8 +97,8 @@ export type VariantAvailability = {
     inStock: boolean;
 };
 
-/** Card de "Outras edições". O preço das variants vem de `getVariantsAvailability`. */
-export const editionSelect = {
+/** Card de produto da mesma família (edição, DLC ou jogo base). O preço das variants vem de `getVariantsAvailability`. */
+export const familySelect = {
     id: true,
     slug: true,
     title: true,
@@ -112,4 +112,4 @@ export const editionSelect = {
     },
 } satisfies Prisma.ProductSelect;
 
-export type ProductEdition = Prisma.ProductGetPayload<{ select: typeof editionSelect }>;
+export type FamilyProduct = Prisma.ProductGetPayload<{ select: typeof familySelect }>;

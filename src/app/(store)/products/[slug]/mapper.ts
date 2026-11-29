@@ -2,12 +2,12 @@ import { applyPercentDiscount, toCents } from "@/core/modules/cart/pricing";
 import { systemRequirementsSchema } from "@/core/modules/product/schema";
 import { slugify } from "@/utils/formatter/slugify";
 import type {
-  ProductEdition,
+  FamilyProduct,
   PublishedProduct,
   VariantAvailability,
 } from "@/core/modules/product/types";
 import type {
-  EditionView,
+  FamilyProductView,
   ProductContentView,
   ProductDetailView,
   ProductVariantView,
@@ -23,7 +23,7 @@ function toSystemRequirements(value: unknown): SystemRequirements | null {
 /** Conteúdo que vai para o cache: só tipos serializáveis, sem `Decimal` nem `Date`. */
 export function toProductContentView(
   product: PublishedProduct,
-  editions: ProductEdition[],
+  family: FamilyProduct[],
 ): ProductContentView {
   return {
     id: product.id,
@@ -44,7 +44,7 @@ export function toProductContentView(
       // Coluna DATE: vem como meia-noite UTC, então a parte da data em ISO é a data gravada.
       releaseDate: variant.releaseDate.toISOString().slice(0, 10),
     })),
-    editions: editions.map(({ id, slug, title, category, coverPath, developer, variants }) => ({
+    family: family.map(({ id, slug, title, category, coverPath, developer, variants }) => ({
       id,
       slug,
       title,
@@ -59,7 +59,7 @@ export function toProductContentView(
 export function variantIdsToPrice(content: ProductContentView): string[] {
   return [
     ...content.variants.map(({ id }) => id),
-    ...content.editions.flatMap(({ variants }) => variants.map(({ id }) => id)),
+    ...content.family.flatMap(({ variants }) => variants.map(({ id }) => id)),
   ];
 }
 
@@ -100,10 +100,10 @@ export function withAvailability(
   const variants: ProductVariantView[] = priced(content.variants, byVariant);
   if (variants.length === 0) return null;
 
-  const editions = content.editions.flatMap((edition): EditionView[] => {
-    const editionVariants = priced(edition.variants, byVariant);
-    return editionVariants.length > 0 ? [{ ...edition, variants: editionVariants }] : [];
+  const family = content.family.flatMap((member): FamilyProductView[] => {
+    const memberVariants = priced(member.variants, byVariant);
+    return memberVariants.length > 0 ? [{ ...member, variants: memberVariants }] : [];
   });
 
-  return { ...content, variants, editions };
+  return { ...content, variants, family };
 }

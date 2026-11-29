@@ -19,7 +19,7 @@ import {
   createProduct,
   createVariant,
   deleteProduct,
-  listEditionFamilySlugs,
+  listFamilySlugs,
   updateProduct,
   updateVariant,
 } from "@/core/modules/product/service";
@@ -120,9 +120,9 @@ function revalidateCatalogAndAdmin(slug?: string, previousSlug?: string) {
   revalidatePath("/");
 }
 
-/** A seção "Outras edições" do jogo base e das edições irmãs também mostra este produto. */
-async function revalidateEditionFamily(product: ProductWithVariants) {
-  for (const slug of await listEditionFamilySlugs(product)) {
+/** As páginas da mesma família (jogo base, edições e DLCs) mostram este produto nos cards. */
+async function revalidateFamily(product: ProductWithVariants) {
+  for (const slug of await listFamilySlugs(product)) {
     updateTag(productCacheTag(slug));
   }
 }
@@ -179,7 +179,7 @@ export async function createAdminGameAction(
     }
 
     revalidateCatalogAndAdmin(product.slug);
-    await revalidateEditionFamily(product);
+    await revalidateFamily(product);
 
     return { ok: true, slug: product.slug };
   } catch (error) {
@@ -212,7 +212,7 @@ export async function updateAdminGameAction(
     }
 
     revalidateCatalogAndAdmin(updated.slug, currentSlug);
-    await revalidateEditionFamily(updated);
+    await revalidateFamily(updated);
 
     return { ok: true, slug: updated.slug, createdVariants };
   } catch (error) {

@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { NotFoundError } from "@/core/errors";
-import { getPublishedEditions, getPublishedProductBySlug } from "@/core/modules/product/service";
+import { getPublishedFamily, getPublishedProductBySlug } from "@/core/modules/product/service";
 import { toProductContentView } from "./mapper";
 import type { ProductContentView } from "./types";
 
@@ -17,7 +17,7 @@ export async function getProductContent(slug: string): Promise<ProductContentVie
   });
   if (!product) return null;
 
-  // Mudar uma edição exige invalidar também a tag do jogo base e das outras edições.
-  const editions = await getPublishedEditions(product);
-  return toProductContentView(product, editions);
+  // Mudar um produto da família exige invalidar também a tag das outras páginas dela (ver `listFamilySlugs`).
+  const family = await getPublishedFamily(product);
+  return toProductContentView(product, family);
 }

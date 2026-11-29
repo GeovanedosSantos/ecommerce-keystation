@@ -12,7 +12,7 @@ interface GameCardProps {
   coverImage: string;
   price: number;
   promotionalPrice?: number | null;
-  /** Percentual da promoção. Sem ele (dados mock), é calculado a partir dos preços. */
+  /** Percentual da promoção. Sem ele, é calculado a partir dos preços. */
   discountPercent?: number | null;
   developer: string;
   platform: string;
@@ -20,6 +20,8 @@ interface GameCardProps {
   platformSlug?: string;
   /** A variant já está no carrinho do usuário logado. */
   inCart?: boolean;
+  /** DLC precisa do jogo base: o selo evita que pareça o jogo completo. */
+  isDlc?: boolean;
   /** Sem chave disponível: mostra "Esgotado" e desativa o carrinho. */
   inStock?: boolean;
 }
@@ -36,6 +38,7 @@ export function GameCard({
   platform,
   platformSlug,
   inCart,
+  isDlc = false,
   inStock = true,
 }: GameCardProps) {
   const hasPromo = promotionalPrice && promotionalPrice < price;
@@ -50,6 +53,7 @@ export function GameCard({
         {hasPromo && <CoverBadge tone="primary">-{discount}%</CoverBadge>}
         {!inStock && <CoverBadge position="top-right">Esgotado</CoverBadge>}
         <CoverBadge position="bottom-left">{platform}</CoverBadge>
+        {isDlc && <CoverBadge position="bottom-right">DLC</CoverBadge>}
       </CoverImage>
 
       <div className={styles.content}>

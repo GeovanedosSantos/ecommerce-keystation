@@ -1,16 +1,19 @@
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/Button/Button";
 import { Price } from "@/components/ui/Price/Price";
 import { PageContainer } from "@/components/ui/PageContainer/PageContainer";
 import { DEFAULT_CATALOG_QUERY } from "@/core/modules/catalog/schema";
+import { getCartVariantIds } from "@/core/modules/cart/cart.service";
+import { getSession } from "@/infra/session-cookie";
 import { getVariantsAvailability } from "@/core/modules/product/service";
 import { slugify } from "@/utils/formatter/slugify";
 import { catalogHref } from "@/app/(store)/catalog/url";
 import { ProductGallery } from "./ProductGallery/ProductGallery";
-import { OtherEditions } from "./OtherEditions/OtherEditions";
+import { RelatedProducts } from "./RelatedProducts/RelatedProducts";
+import { CartButton } from "./CartButton";
 import { SystemRequirements } from "./SystemRequirements/SystemRequirements";
 import { getProductContent } from "./data";
 import { CATEGORY_LABEL } from "./labels";
@@ -27,11 +30,16 @@ async function loadProduct(slug: string) {
   // Preço e estoque dependem do momento do acesso: nada daqui em diante entra no prerender.
   await connection();
 
-  const availability = await getVariantsAvailability(variantIdsToPrice(content));
+  const [availability, session] = await Promise.all([
+    getVariantsAvailability(variantIdsToPrice(content)),
+    getSession(),
+  ]);
   const product = withAvailability(content, availability);
   if (!product) notFound();
 
-  return product;
+  // Visitante sem login não tem carrinho; ao clicar em adicionar, a action leva ao login.
+  const cartVariantIds = new Set(session ? await getCartVariantIds(session.userId) : []);
+  return { product, cartVariantIds };
 }
 
 function selectVariant(variants: ProductVariantView[], platform: string | string[] | undefined) {
@@ -47,7 +55,7 @@ export default async function ProductDetailPage({
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
 
-  const product = await loadProduct(slug);
+  const { product, cartVariantIds } = await loadProduct(slug);
 
   const variant = selectVariant(product.variants, query.platform);
   const promo = variant.promotionalPrice;
@@ -56,6 +64,12 @@ export default async function ProductDetailPage({
   const finalPrice = hasPromo ? promo : variant.price;
 
   const requirements = variant.platform.hasSystemRequirements ? product.systemRequirements : null;
+
+  // As expansões ficam numa seção própria, separadas das edições do jogo.
+  const expansions = product.family.filter((edition) => edition.category === "DLC");
+  const editions = product.family.filter((edition) => edition.category !== "DLC");
+  const isDlc = product.category === "DLC";
+  const baseGame = isDlc ? editions.find((edition) => edition.category === "GAME") : undefined;
   const mainGenre = product.genres[0];
 
   const details = [
@@ -101,16 +115,38 @@ export default async function ProductDetailPage({
               {hasPromo && <span className={styles.discount}>−{discount}%</span>}
             </div>
 
-            {variant.inStock ? (
-              <Button href="/cart">
-                <ShoppingCart size={20} />
-                Adicionar ao Carrinho
-              </Button>
+            {variant.inStock || cartVariantIds.has(variant.id) ? (
+              <CartButton
+                key={variant.id}
+                variantId={variant.id}
+                title={product.title}
+                inCart={cartVariantIds.has(variant.id)}
+              />
             ) : (
               <Button disabled>Esgotado</Button>
             )}
 
             <p className={styles.note}>Pagamento com Pix, cartão ou boleto.</p>
+
+            {isDlc && (
+              <div className={styles.baseGameNotice} role="note">
+                <p className={styles.baseGameNoticeTitle}>
+                  <AlertTriangle size={16} aria-hidden="true" />
+                  Este produto precisa do jogo base
+                </p>
+                <p>
+                  Para ativar, você precisa ter{" "}
+                  {baseGame ? (
+                    <Link href={`/products/${baseGame.slug}?platform=${variant.platform.slug}`}>
+                      {baseGame.title}
+                    </Link>
+                  ) : (
+                    "o jogo original"
+                  )}{" "}
+                  na mesma plataforma ({variant.platform.name}).
+                </p>
+              </div>
+            )}
 
             <hr className={styles.divider} />
 
@@ -180,7 +216,24 @@ export default async function ProductDetailPage({
         </section>
       </div>
 
-      <OtherEditions editions={product.editions} platformId={variant.platform.id} />
+      {/* Na DLC a família é só o jogo base, que já aparece no aviso de compra. */}
+      {!isDlc && (
+        <RelatedProducts
+          title="Outras Edições"
+          headingId="outras-edicoes"
+          products={editions}
+          platformId={variant.platform.id}
+          cartVariantIds={cartVariantIds}
+        />
+      )}
+
+      <RelatedProducts
+        title="Expansões e DLCs"
+        headingId="expansoes"
+        products={expansions}
+        platformId={variant.platform.id}
+        cartVariantIds={cartVariantIds}
+      />
 
       {requirements && <SystemRequirements requirements={requirements} />}
     </PageContainer>

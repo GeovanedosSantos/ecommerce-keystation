@@ -54,24 +54,24 @@ export interface GalleryItemView {
   position: number;
 }
 
-export interface EditionVariantContent {
+export interface FamilyVariantContent {
   id: string;
   platform: { id: string; name: string };
 }
 
 /** Outra edição do mesmo jogo: o jogo base ou uma edição especial. */
-export interface EditionContent {
+export interface FamilyProductContent {
   id: string;
   slug: string;
   title: string;
   category: ProductCategory;
   coverPath: string | null;
   developer: string | null;
-  variants: EditionVariantContent[];
+  variants: FamilyVariantContent[];
 }
 
-export interface EditionView extends Omit<EditionContent, "variants"> {
-  variants: (EditionVariantContent & VariantPricing)[];
+export interface FamilyProductView extends Omit<FamilyProductContent, "variants"> {
+  variants: (FamilyVariantContent & VariantPricing)[];
 }
 
 export interface ProductDetailView {
@@ -89,10 +89,10 @@ export interface ProductDetailView {
   gallery: GalleryItemView[];
   systemRequirements: SystemRequirements | null;
   variants: ProductVariantView[];
-  editions: EditionView[];
+  family: FamilyProductView[];
 }
 
-export type ProductContentView = Omit<ProductDetailView, "variants" | "editions"> & {
+export type ProductContentView = Omit<ProductDetailView, "variants" | "family"> & {
   variants: ProductVariantContent[];
-  editions: EditionContent[];
+  family: FamilyProductContent[];
 };
