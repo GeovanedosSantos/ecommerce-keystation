@@ -1,3 +1,5 @@
+import type { Category } from "@/generated/prisma/enums";
+
 export type FacetOption = { id: string; name: string; slug: string };
 
 export type CatalogFacets = {
@@ -13,6 +15,7 @@ export type CatalogItem = {
     title: string;
     developer: string | null;
     coverPath: string | null;
+    category: Category;
     platform: { name: string; slug: string };
     priceCents: number;
     /** Preço com a maior promoção ativa; `null` sem promoção. */

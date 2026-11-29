@@ -1,19 +1,144 @@
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { connection } from "next/server";
 import { GameCard } from "@/components/GameCard";
-import { Sparkles, TrendingUp, ShieldCheck, Zap, ArrowRight, Trophy, Swords, Compass, Gamepad2, Flame } from "lucide-react";
+import {
+  Sparkles,
+  TrendingUp,
+  ShieldCheck,
+  Zap,
+  ArrowRight,
+  Trophy,
+  Swords,
+  Compass,
+  Gamepad2,
+  Flame,
+  Percent,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button/Button";
 import { PageContainer } from "@/components/ui/PageContainer/PageContainer";
 import { SectionHeader } from "@/components/ui/SectionHeader/SectionHeader";
-import { FEATURED_GAMES } from "@/utils/mock/games";
+import { getCatalogShowcase } from "@/core/modules/catalog/service";
+import type { CatalogItem } from "@/core/modules/catalog/types";
+import { getCartVariantIds } from "@/core/modules/cart/cart.service";
+import { getSession } from "@/infra/session-cookie";
+import { getCatalogFacetsCached } from "./catalog/data";
+import { toGameCard } from "./catalog/mapper";
 import styles from "./page.module.css";
 
-const CATEGORIES = [
-  { name: "RPG", count: "jogos", icon: Swords, href: "/catalog?genre=rpg" },
-  { name: "Ação", count: "jogos", icon: Flame, href: "/catalog?genre=acao" },
-  { name: "Mundo Aberto", count: "jogos", icon: Compass, href: "/catalog?genre=mundo-aberto" },
-  { name: "Indie", count: "jogos", icon: Gamepad2, href: "/catalog?genre=indie" },
+/** Cards por vitrine: uma linha no desktop. */
+const SHOWCASE_SIZE = 4;
+/** Categorias da home, nesta ordem. Só aparecem as que têm jogo publicado. */
+const HOME_GENRES: { slug: string; icon: LucideIcon }[] = [
+  { slug: "acao", icon: Flame },
+  { slug: "rpg", icon: Swords },
+  { slug: "indie", icon: Gamepad2 },
+  { slug: "mundo-aberto", icon: Compass },
 ];
+
+async function Categories() {
+  const { genres: published } = await getCatalogFacetsCached();
+  const genres = HOME_GENRES.flatMap(({ slug, icon }) => {
+    const genre = published.find((g) => g.slug === slug);
+    return genre ? [{ ...genre, icon }] : [];
+  });
+  if (genres.length === 0) return null;
+
+  return (
+    <section className={styles.section}>
+      <SectionHeader
+        title="Navegue por Categorias"
+        icon={<Compass size={24} />}
+        iconColor="primary"
+        linkHref="/catalog"
+        linkLabel="Ver todas"
+      />
+      <div className={styles.categoriesGrid}>
+        {genres.map(({ icon: Icon, ...genre }) => {
+          return (
+            <Link key={genre.id} href={`/catalog?genre=${genre.slug}`} className={styles.categoryCard}>
+              <Icon className={styles.categoryIcon} size={28} />
+              <span>{genre.name}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Showcase({
+  title,
+  icon,
+  href,
+  items,
+  cartVariantIds,
+}: {
+  title: string;
+  icon: ReactNode;
+  href: string;
+  items: CatalogItem[];
+  cartVariantIds: Set<string>;
+}) {
+  if (items.length === 0) return null;
+
+  return (
+    <section className={styles.section}>
+      <SectionHeader
+        title={title}
+        icon={icon}
+        iconColor="primary"
+        linkHref={href}
+        linkLabel="Ver todos"
+        linkIcon={<ArrowRight size={16} />}
+      />
+      <div className={styles.gamesGrid}>
+        {items.map((item) => (
+          <GameCard key={item.variantId} {...toGameCard(item, cartVariantIds.has(item.variantId))} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Preço, promoção, estoque e carrinho mudam a cada acesso: como no catálogo, sem cache. */
+async function Showcases() {
+  await connection();
+  const session = await getSession();
+  const [showcase, cartIds] = await Promise.all([
+    getCatalogShowcase(SHOWCASE_SIZE),
+    session ? getCartVariantIds(session.userId) : Promise.resolve([]),
+  ]);
+  const cartVariantIds = new Set(cartIds);
+
+  return (
+    <>
+      <Showcase
+        title="Ofertas"
+        icon={<Percent size={24} />}
+        href="/catalog?sale=1"
+        items={showcase.onSale}
+        cartVariantIds={cartVariantIds}
+      />
+      <Showcase
+        title="Lançamentos"
+        icon={<Sparkles size={24} />}
+        href="/catalog?sort=newest"
+        items={showcase.newest}
+        cartVariantIds={cartVariantIds}
+      />
+      <Showcase
+        title="Mais vendidos"
+        icon={<TrendingUp size={24} />}
+        href="/catalog"
+        items={showcase.bestSellers}
+        cartVariantIds={cartVariantIds}
+      />
+    </>
+  );
+}
 
 export default function Home() {
   return (
@@ -28,14 +153,11 @@ export default function Home() {
             Sua próxima aventura épica começa <span>aqui</span>.
           </h1>
           <p className={styles.heroSubtitle}>
-            Adquira chaves originais para Steam, Epic Games e Ubisoft com entrega imediata, os melhores preços do mercado e garantia total.
+            Adquira chaves originais para Steam, PlayStation e Xbox com entrega imediata, os melhores preços do mercado e garantia total.
           </p>
           <div className={styles.heroActions}>
             <Button href="/catalog" size="md">
               Explorar Catálogo
-            </Button>
-            <Button href="/account/vault" variant="secondary" size="md">
-              Acessar Cofre
             </Button>
           </div>
         </div>
@@ -76,46 +198,11 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Categories Section */}
-      <section className={styles.section}>
-        <SectionHeader
-          title="Navegue por Categorias"
-          icon={<Compass size={24} />}
-          iconColor="primary"
-          linkHref="/catalog"
-          linkLabel="Ver todas"
-        />
-        <div className={styles.categoriesGrid}>
-          {CATEGORIES.map((cat) => {
-            const IconComponent = cat.icon;
-            return (
-              <Link key={cat.name} href={cat.href} className={styles.categoryCard}>
-                <IconComponent className={styles.categoryIcon} size={28} />
-                <span>{cat.name}</span>
-                <span className={styles.categoryCount}>{cat.count}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+      <Categories />
 
-      {/* Featured Games Section */}
-      <section className={styles.section}>
-        <SectionHeader
-          title="Destaques & Promoções"
-          icon={<TrendingUp size={24} />}
-          iconColor="primary"
-          linkHref="/catalog"
-          linkLabel="Ver todos"
-          linkIcon={<ArrowRight size={16} />}
-        />
-
-        <div className={styles.gamesGrid}>
-          {FEATURED_GAMES.map((game) => (
-            <GameCard key={game.id} {...game} />
-          ))}
-        </div>
-      </section>
+      <Suspense>
+        <Showcases />
+      </Suspense>
     </PageContainer>
   );
 }
