@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { OrderStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/infra/prisma";
 import { expireStaleOrders } from "@/core/modules/order/expiration";
+import { slugify } from "@/utils/formatter/slugify";
 import {
     calculateTotals,
     effectivePriceCents,
@@ -15,6 +16,7 @@ export type CartItemView = {
     title: string;
     slug: string;
     coverPath: string | null;
+    platform: { name: string; slug: string };
     originalPriceCents: number;
     priceCents: number;
 };
@@ -92,6 +94,7 @@ export async function getCart(
                     variant: {
                         include: {
                             product: { select: { title: true, slug: true, coverPath: true } },
+                            platform: { select: { name: true } },
                             promotions: { include: { promotion: true } },
                         },
                     },
@@ -115,6 +118,7 @@ export async function getCart(
             title: variant.product.title,
             slug: variant.product.slug,
             coverPath: variant.product.coverPath,
+            platform: { name: variant.platform.name, slug: slugify(variant.platform.name) },
             originalPriceCents,
             priceCents: effectivePriceCents(originalPriceCents, promoPercents),
         };

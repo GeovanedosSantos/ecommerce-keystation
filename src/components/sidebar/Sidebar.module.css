@@ -71,12 +71,33 @@
   display: none;
 }
 
+.group {
+  padding: 0.75rem 0.75rem 0;
+}
+
+.groupTitle {
+  display: block;
+  padding: 0 1rem 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.sidebarOpen .groupTitle {
+  opacity: 0.7;
+  transition-delay: calc(var(--i) * 50ms + 120ms);
+}
+
 .list {
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 1rem 0.75rem;
 }
 
 .link {
@@ -211,4 +232,8 @@
   .backdrop {
     transition: none;
   }
+}
+
+.group:last-child {
+  padding-bottom: 1rem;
 }

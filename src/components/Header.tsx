@@ -22,7 +22,7 @@ async function UserButtons() {
           <ShoppingCart size={20} />
           {cartCount > 0 && <span className={styles.cartBadge} aria-hidden="true">{cartCount}</span>}
         </Link>
-        <Link href="/account/vault" className={styles.userBtn} aria-label="Conta">
+        <Link href="/account" className={styles.userBtn} aria-label="Minha conta">
           <User size={20} />
         </Link>
         <form action={logoutAction} style={{ display: "contents" }}>

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Trash2, ShoppingBag, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button/Button";
@@ -10,11 +11,8 @@ import { getCart } from "@/core/modules/cart/cart.service";
 import { getSession } from "@/infra/session-cookie";
 import { removeFromCartAction } from "./actions";
 import CouponForm from "./CouponForm";
+import { formatCents } from "@/utils/formatter/price";
 import styles from "./cart.module.css";
-
-function formatBRL(cents: number) {
-    return `R$ ${(cents / 100).toFixed(2)}`;
-}
 
 async function CartContent() {
     const session = await getSession();
@@ -49,30 +47,39 @@ async function CartContent() {
 
             <div className={styles.layout}>
                 <div className={styles.itemsList}>
-                    {cart.items.map((item) => (
-                        <div key={item.variantId} className={styles.cartItem}>
-                            <CoverImage src={item.coverPath} alt={item.title} size="thumb" />
-                            <div className={styles.itemDetails}>
-                                <h3>{item.title}</h3>
-                                <span className={styles.platform}>Ativação Steam (PC)</span>
+                    {cart.items.map((item) => {
+                        const href = `/products/${item.slug}?platform=${item.platform.slug}`;
+                        return (
+                            <div key={item.variantId} className={styles.cartItem}>
+                                <div className={styles.itemThumb}>
+                                    <CoverImage src={item.coverPath} alt={item.title} size="thumb" href={href} />
+                                </div>
+                                <div className={styles.itemDetails}>
+                                    <Link href={href} className={styles.itemTitle}>
+                                        {item.title}
+                                    </Link>
+                                    <span className={styles.platform}>Ativação {item.platform.name}</span>
+                                </div>
+                                <div className={styles.itemPrice}>
+                                    <Price
+                                        value={item.priceCents / 100}
+                                        originalValue={item.originalPriceCents / 100}
+                                        size="md"
+                                    />
+                                </div>
+                                <form action={removeFromCartAction.bind(null, item.variantId)} className={styles.itemRemove}>
+                                    <Button
+                                        type="submit"
+                                        variant="danger"
+                                        size="icon"
+                                        aria-label={`Remover ${item.title}`}
+                                    >
+                                        <Trash2 size={18} />
+                                    </Button>
+                                </form>
                             </div>
-                            <Price
-                                value={item.priceCents / 100}
-                                originalValue={item.originalPriceCents / 100}
-                                size="md"
-                            />
-                            <form action={removeFromCartAction.bind(null, item.variantId)}>
-                                <Button
-                                    type="submit"
-                                    variant="danger"
-                                    size="icon"
-                                    aria-label={`Remover ${item.title}`}
-                                >
-                                    <Trash2 size={18} />
-                                </Button>
-                            </form>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 <div className={styles.summaryBox}>
@@ -82,19 +89,19 @@ async function CartContent() {
 
                     <div className={styles.summaryRow}>
                         <span>Subtotal</span>
-                        <span>{formatBRL(totals.subtotalCents)}</span>
+                        <span>{formatCents(totals.subtotalCents)}</span>
                     </div>
                     <div className={styles.summaryRow}>
                         <span>Desconto</span>
                         <span className={styles.discount}>
                             {totals.discountCents > 0
-                                ? `- ${formatBRL(totals.discountCents)}`
-                                : "R$ 0,00"}
+                                ? `- ${formatCents(totals.discountCents)}`
+                                : formatCents(0)}
                         </span>
                     </div>
                     <div className={`${styles.summaryRow} ${styles.totalRow}`}>
                         <span>Total</span>
-                        <span>{formatBRL(totals.totalCents)}</span>
+                        <span>{formatCents(totals.totalCents)}</span>
                     </div>
 
                     <Button href="/checkout">

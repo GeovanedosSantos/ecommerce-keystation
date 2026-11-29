@@ -18,7 +18,8 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 340px) {
+/* Abaixo disso o nome não cabe ao lado dos botões da header: fica só o ícone. */
+@media (max-width: 360px) {
   .text {
     display: none;
   }

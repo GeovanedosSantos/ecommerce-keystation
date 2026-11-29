@@ -1,6 +1,7 @@
 .layout {
   display: grid;
-  grid-template-columns: 1fr 380px;
+  /* minmax(0, ...): um título longo não alarga a coluna além da tela. */
+  grid-template-columns: minmax(0, 1fr) 380px;
   gap: 2rem;
   align-items: flex-start;
 }
@@ -16,22 +17,43 @@
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 1.25rem;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "thumb details price remove";
   align-items: center;
   gap: 1.5rem;
 }
 
+.itemThumb {
+  grid-area: thumb;
+}
+
 .itemDetails {
-  flex: 1;
+  grid-area: details;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
-.itemDetails h3 {
+.itemTitle {
   font-size: 1rem;
   font-weight: 600;
   color: var(--text-main);
+  overflow-wrap: anywhere;
+  transition: color 0.2s;
+}
+
+.itemTitle:hover {
+  color: var(--primary);
+}
+
+.itemPrice {
+  grid-area: price;
+}
+
+.itemRemove {
+  grid-area: remove;
 }
 
 .platform {
@@ -62,6 +84,7 @@
 
 .couponInputWrapper {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -117,6 +140,26 @@
 
 @media (max-width: 768px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Celular: capa à esquerda, título em cima e preço com o botão de remover embaixo. */
+@media (max-width: 640px) {
+  .cartItem {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "thumb details details"
+      "thumb price remove";
+    gap: 0.5rem 1rem;
+    padding: 1rem;
+  }
+
+  .itemPrice {
+    align-self: end;
+  }
+
+  .summaryBox {
+    padding: 1.25rem;
   }
 }
