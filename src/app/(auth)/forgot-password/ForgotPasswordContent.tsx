@@ -29,48 +29,48 @@ export function ForgotPasswordContent() {
   }
 
   return (
-    <div className={styles.forgotPassword}>
+    <div className={styles.page}>
       {/* Card Principal */}
-      <div className={styles.forgotPassword__card}>
+      <div className={styles.card}>
         {/* Ícone de Cadeado em Caixa Roxo Translúcido */}
-        <div className={styles.forgotPassword__iconWrapper} aria-hidden="true">
+        <div className={styles.iconWrapper} aria-hidden="true">
           <Lock size={22} />
         </div>
 
         {/* Cabeçalho */}
-        <div className={styles.forgotPassword__header}>
-          <h1 className={styles.forgotPassword__title}>Esqueceu sua senha?</h1>
-          <p className={styles.forgotPassword__description}>
+        <div className={styles.header}>
+          <h1 className={styles.title}>Esqueceu sua senha?</h1>
+          <p className={styles.description}>
             Insira seu e-mail para receber um link de redefinição.
           </p>
         </div>
 
         {/* Formulário ou Feedback de Sucesso */}
         {isSubmitted ? (
-          <div className={styles.forgotPassword__successState} role="status">
-            <div className={styles.forgotPassword__successTitle}>
+          <div className={styles.successState} role="status">
+            <div className={styles.successTitle}>
               <CheckCircle2 size={20} />
               <span>Link enviado com sucesso!</span>
             </div>
-            <p className={styles.forgotPassword__successText}>
+            <p className={styles.successText}>
               Enviamos as instruções para <strong>{email}</strong>. Caso não
               encontre na caixa de entrada, certifique-se de conferir sua pasta de spam.
             </p>
             <button
               type="button"
               onClick={handleReset}
-              className={styles.forgotPassword__resendBtn}
+              className={styles.resendBtn}
             >
               Tentar outro e-mail
             </button>
           </div>
         ) : (
-          <form className={styles.forgotPassword__form} onSubmit={handleSubmit}>
-            <div className={styles.forgotPassword__field}>
-              <label htmlFor="email-input" className={styles.forgotPassword__label}>
+          <form className={styles.form} onSubmit={handleSubmit}>
+            <div className={styles.field}>
+              <label htmlFor="email-input" className={styles.label}>
                 E-mail
               </label>
-              <div className={styles.forgotPassword__inputWrapper}>
+              <div className={styles.inputWrapper}>
                 <input
                   id="email-input"
                   type="email"
@@ -78,12 +78,12 @@ export function ForgotPasswordContent() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="rafael.costa@example.com"
-                  className={styles.forgotPassword__input}
+                  className={styles.input}
                   autoComplete="email"
                 />
                 <Mail
                   size={18}
-                  className={styles.forgotPassword__inputIcon}
+                  className={styles.inputIcon}
                   aria-hidden="true"
                 />
               </div>
@@ -93,7 +93,7 @@ export function ForgotPasswordContent() {
               type="submit"
               variant="primary"
               size="lg"
-              className={styles.forgotPassword__submitBtn}
+              className={styles.submitBtn}
             >
               <Send size={18} aria-hidden="true" />
               <span>{isLoading ? "Enviando..." : "Enviar Link"}</span>
@@ -102,24 +102,24 @@ export function ForgotPasswordContent() {
         )}
 
         {/* Nota Auxiliar */}
-        <p className={styles.forgotPassword__note}>
+        <p className={styles.note}>
           Se houver uma conta para este e-mail, enviaremos as instruções. Confira
           também a caixa de spam.
         </p>
 
         {/* Divisor */}
-        <div className={styles.forgotPassword__divider} />
+        <div className={styles.divider} />
 
         {/* Voltar ao Login */}
-        <Link href="/login" className={styles.forgotPassword__backLink}>
+        <Link href="/login" className={styles.backLink}>
           <ArrowLeft size={16} aria-hidden="true" />
           <span>Voltar ao login</span>
         </Link>
       </div>
 
       {/* Rodapé Externo de Segurança */}
-      <div className={styles.forgotPassword__footerNote}>
-        <Lock size={14} className={styles.forgotPassword__footerIcon} aria-hidden="true" />
+      <div className={styles.footerNote}>
+        <Lock size={14} className={styles.footerIcon} aria-hidden="true" />
         <span>Sua biblioteca começa aqui · KeyStation</span>
       </div>
     </div>

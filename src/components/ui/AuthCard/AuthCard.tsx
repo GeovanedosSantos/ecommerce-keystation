@@ -19,10 +19,12 @@ export function AuthCard({ subtitle, footerText, footerLinkLabel, footerHref, ch
   return (
     <PageContainer width="sm" paddingY="xl" gap="none">
       <div className={styles.card}>
-        <div className={styles.brand}>
-          <KeyRound size={32} className={styles.brandIcon} />
-          <h1 className={styles.brandName}>Keystation</h1>
-        </div>
+        <h1 className={styles.brandTitle}>
+          <Link href="/" className={styles.brand} aria-label="Keystation, voltar à página inicial">
+            <KeyRound size={32} className={styles.brandIcon} aria-hidden="true" />
+            <span className={styles.brandName}>Keystation</span>
+          </Link>
+        </h1>
         <p className={styles.subtitle}>{subtitle}</p>
 
         {children}

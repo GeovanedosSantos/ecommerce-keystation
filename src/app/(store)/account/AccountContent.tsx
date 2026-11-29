@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Save, ShieldCheck, CheckCircle2, AlertCircle } from "lucide-react";
+import { Save, ShieldCheck, CheckCircle2, AlertCircle } from "lucide-react";
 import { PageContainer } from "@/components/ui/PageContainer/PageContainer";
+import { PasswordInput } from "@/components/ui/PasswordInput/PasswordInput";
 import type { AccountProfile } from "@/core/modules/account/service";
 import { updateAccountAction, type UpdateAccountState } from "./actions";
 import { AccountSidebar } from "./AccountSidebar";
@@ -26,7 +27,6 @@ type PasswordFieldProps = {
 };
 
 function PasswordField({ id, name, label, placeholder, autoComplete, error }: PasswordFieldProps) {
-  const [visible, setVisible] = useState(false);
   const errorId = `${id}-error`;
 
   return (
@@ -34,26 +34,15 @@ function PasswordField({ id, name, label, placeholder, autoComplete, error }: Pa
       <label htmlFor={id} className={styles.fieldLabel}>
         {label}
       </label>
-      <div className={styles.inputWrapper}>
-        <input
-          id={id}
-          name={name}
-          type={visible ? "text" : "password"}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? errorId : undefined}
-          className={`${styles.inputField} ${styles.inputFieldWithIcon}`}
-        />
-        <button
-          type="button"
-          className={styles.iconToggleBtn}
-          onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Ocultar senha" : "Exibir senha"}
-        >
-          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-        </button>
-      </div>
+      <PasswordInput
+        id={id}
+        name={name}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+        className={styles.inputField}
+      />
       {error && (
         <span id={errorId} className={styles.fieldError}>
           {error}
