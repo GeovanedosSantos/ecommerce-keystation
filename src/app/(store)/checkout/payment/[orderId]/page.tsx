@@ -9,7 +9,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader/SectionHeader";
 import { getOrderForPayment } from "@/core/modules/order/order.service";
 import { orderIdSchema } from "@/core/modules/order/schema";
 import { getSession } from "@/infra/session-cookie";
-import { formatBRL } from "../../format";
+import { formatCents } from "@/utils/formatter/price";
 import styles from "../../checkout.module.css";
 import PaymentForm from "./PaymentForm";
 
@@ -54,7 +54,7 @@ async function PaymentContent({ params }: { params: Promise<{ orderId: string }>
           orderId={order.id}
           idempotencyKey={idempotencyKey}
           defaultCpf={order.userCpf ?? ""}
-          totalLabel={formatBRL(order.totalCents)}
+          totalLabel={formatCents(order.totalCents)}
         />
       </div>
 
@@ -65,19 +65,19 @@ async function PaymentContent({ params }: { params: Promise<{ orderId: string }>
             {order.items.map((item) => (
               <div key={item.id} className={styles.summaryRow}>
                 <span>{item.title}</span>
-                <span>{formatBRL(item.paidPriceCents)}</span>
+                <span>{formatCents(item.paidPriceCents)}</span>
               </div>
             ))}
             {order.discountCents > 0 && (
               <div className={styles.summaryRow}>
                 <span>Desconto{order.couponCode ? ` (${order.couponCode})` : ""}</span>
-                <span className={styles.free}>- {formatBRL(order.discountCents)}</span>
+                <span className={styles.free}>- {formatCents(order.discountCents)}</span>
               </div>
             )}
           </div>
           <div className={`${styles.summaryRow} ${styles.totalRow}`}>
             <span>Total a Pagar</span>
-            <span>{formatBRL(order.totalCents)}</span>
+            <span>{formatCents(order.totalCents)}</span>
           </div>
           <div className={styles.securityNote}>
             <Clock size={18} className={styles.successIcon} />

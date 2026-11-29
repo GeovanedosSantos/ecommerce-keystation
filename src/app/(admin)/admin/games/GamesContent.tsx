@@ -18,11 +18,8 @@ import {
 import type { AdminProductListItem } from "@/core/modules/product/types";
 import { ProductStatus } from "@/generated/prisma/enums";
 import { deleteAdminGameAction, toggleVariantStatusAction } from "./actions";
+import { formatReais } from "@/utils/formatter/price";
 import styles from "../admin.module.css";
-
-function formatPrice(value: number): string {
-  return `R$ ${value.toFixed(2).replace(".", ",")}`;
-}
 
 export function GamesContent({
   products,
@@ -224,7 +221,7 @@ export function GamesContent({
 
                       <td>
                         {primaryVariant
-                          ? formatPrice(primaryVariant.price)
+                          ? formatReais(primaryVariant.price)
                           : "—"}
                       </td>
 
