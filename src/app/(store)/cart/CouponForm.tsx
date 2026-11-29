@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Tag, X } from "lucide-react";
+import { FieldError } from "@/components/ui/FieldError/FieldError";
 import {
   applyCouponAction,
   removeCouponAction,
@@ -10,8 +11,6 @@ import {
 import styles from "./cart.module.css";
 
 const initialState: CouponFormState = {};
-
-const errorStyle = { color: "#f87171", fontSize: "0.85rem", marginTop: "6px" };
 
 export default function CouponForm({
   appliedCode,
@@ -57,11 +56,7 @@ export default function CouponForm({
           {pending ? "Aplicando..." : "Aplicar"}
         </button>
       </div>
-      {state.error && (
-        <p role="alert" style={errorStyle}>
-          {state.error}
-        </p>
-      )}
+      <FieldError messages={state.error} />
     </form>
   );
 }

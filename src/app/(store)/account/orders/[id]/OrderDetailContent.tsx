@@ -9,7 +9,7 @@ import { PageContainer } from "@/components/ui/PageContainer/PageContainer";
 import type { AccountProfile } from "@/core/modules/account/service";
 import type { UserOrderDetail, UserOrderDetailItem } from "@/core/modules/order/history.service";
 import { REFUND_WINDOW_DAYS, type RefundBlockReason } from "@/core/modules/order/refund";
-import { formatBRL } from "@/app/(store)/checkout/format";
+import { formatCents } from "@/utils/formatter/price";
 import { AccountSidebar } from "../../AccountSidebar";
 import {
   PAYMENT_LABEL,
@@ -39,7 +39,7 @@ function ItemRefund({ orderId, item }: { orderId: string; item: UserOrderDetailI
     return (
       <span className={styles.itemRefunded}>
         <CheckCircle2 size={14} />
-        Reembolsado {item.refundedCents !== null && formatBRL(item.refundedCents)}
+        Reembolsado {item.refundedCents !== null && formatCents(item.refundedCents)}
         {item.refundedAt && ` em ${formatDate(item.refundedAt)}`}
       </span>
     );
@@ -69,7 +69,7 @@ function ItemRefund({ orderId, item }: { orderId: string; item: UserOrderDetailI
         <>
           <span className={styles.refundQuestion}>
             Reembolsar {item.title}? Você recebe{" "}
-            <strong>{formatBRL(item.refundEstimateCents ?? 0)}</strong> e a chave sai do seu cofre.
+            <strong>{formatCents(item.refundEstimateCents ?? 0)}</strong> e a chave sai do seu cofre.
           </span>
           <div className={styles.refundActions}>
             <button type="button" className={styles.refundCancelBtn} onClick={() => setConfirming(false)} disabled={isPending}>
@@ -156,7 +156,7 @@ export function OrderDetailContent({ profile, order }: { profile: AccountProfile
                       </div>
                     </div>
 
-                    <span className={styles.detailItemPrice}>{formatBRL(item.paidPriceCents)}</span>
+                    <span className={styles.detailItemPrice}>{formatCents(item.paidPriceCents)}</span>
                   </li>
                 ))}
               </ul>
@@ -164,22 +164,22 @@ export function OrderDetailContent({ profile, order }: { profile: AccountProfile
               <dl className={styles.summaryList}>
                 <div>
                   <dt>Subtotal</dt>
-                  <dd>{formatBRL(order.subtotalCents)}</dd>
+                  <dd>{formatCents(order.subtotalCents)}</dd>
                 </div>
                 {order.discountCents > 0 && (
                   <div>
                     <dt>Desconto{order.couponCode ? ` (cupom ${order.couponCode})` : ""}</dt>
-                    <dd>- {formatBRL(order.discountCents)}</dd>
+                    <dd>- {formatCents(order.discountCents)}</dd>
                   </div>
                 )}
                 <div className={styles.summaryTotal}>
                   <dt>{group === "pending" ? "Total a pagar" : "Total pago"}</dt>
-                  <dd>{formatBRL(order.totalCents)}</dd>
+                  <dd>{formatCents(order.totalCents)}</dd>
                 </div>
                 {order.refundedCents > 0 && (
                   <div>
                     <dt>Reembolsado</dt>
-                    <dd className={styles.summaryRefunded}>{formatBRL(order.refundedCents)}</dd>
+                    <dd className={styles.summaryRefunded}>{formatCents(order.refundedCents)}</dd>
                   </div>
                 )}
                 {order.paymentMethod && (

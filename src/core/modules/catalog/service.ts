@@ -60,6 +60,7 @@ function toItem(row: CatalogRow): CatalogItem {
         title: row.title,
         developer: row.developer,
         coverPath: row.cover_path,
+        category: row.category,
         platform: { name: row.platform_name, slug: slugify(row.platform_name) },
         priceCents: row.price_cents,
         promotionalPriceCents: row.discount_percent === null ? null : row.effective_cents,
@@ -117,4 +118,31 @@ export async function searchCatalog(
     const total = rows[0]?.total ?? (query.page > 1 ? await countCatalogRows(filters) : 0);
 
     return toPage(rows.map(toItem), total, query.page);
+}
+
+export type CatalogShowcase = {
+    onSale: CatalogItem[];
+    newest: CatalogItem[];
+    bestSellers: CatalogItem[];
+};
+
+/**
+ * Vitrines da página inicial: em promoção, lançamentos e mais vendidos. Usa a mesma consulta do
+ * catálogo, então preço, promoção e estoque seguem as mesmas regras dos cards de lá.
+ */
+export async function getCatalogShowcase(limit: number, now: Date = new Date()): Promise<CatalogShowcase> {
+    await expireStaleOrders();
+
+    const base = { categories: [], developerSlugs: [], onSale: false, limit, offset: 0, now };
+    const [onSale, newest, bestSellers] = await Promise.all([
+        selectCatalogRows({ ...base, onSale: true, sort: "relevance" }),
+        selectCatalogRows({ ...base, sort: "newest" }),
+        selectCatalogRows({ ...base, sort: "relevance" }),
+    ]);
+
+    return {
+        onSale: onSale.map(toItem),
+        newest: newest.map(toItem),
+        bestSellers: bestSellers.map(toItem),
+    };
 }

@@ -4,26 +4,17 @@ import { useActionState } from "react";
 import { LogIn } from "lucide-react";
 import { AuthForm } from "@/components/ui/AuthCard/AuthCard";
 import { Button } from "@/components/ui/Button/Button";
+import { FieldError } from "@/components/ui/FieldError/FieldError";
 import { FormField } from "@/components/ui/FormField/FormField";
+import { PasswordInput } from "@/components/ui/PasswordInput/PasswordInput";
 import { loginAction, type LoginFormState } from "./actions";
-import  Link from "next/link"
-import styles from  "./login.module.css"
+import Link from "next/link";
+import styles from "./login.module.css";
 
 const initialState: LoginFormState = {
   fieldErrors: {},
   values: { email: "" },
 };
-
-const errorStyle = { color: "#f87171", fontSize: "0.85rem", marginTop: "4px" };
-
-function FieldError({ messages }: { messages?: string[] }) {
-  if (!messages?.length) return null;
-  return (
-    <span role="alert" style={errorStyle}>
-      {messages[0]}
-    </span>
-  );
-}
 
 export default function LoginForm() {
   const [state, formAction, pending] = useActionState(
@@ -33,11 +24,7 @@ export default function LoginForm() {
 
   return (
     <AuthForm action={formAction}>
-      {state.formError && (
-        <p role="alert" style={errorStyle}>
-          {state.formError}
-        </p>
-      )}
+      <FieldError messages={state.formError} />
 
       <div>
         <FormField label="E-mail">
@@ -53,10 +40,10 @@ export default function LoginForm() {
       </div>
 
       <div>
-        <FormField label="Senha">
-          <input
+        <FormField label="Senha" htmlFor="password">
+          <PasswordInput
+            id="password"
             name="password"
-            type="password"
             placeholder="••••••••"
             autoComplete="current-password"
           />
@@ -64,11 +51,11 @@ export default function LoginForm() {
         <FieldError messages={state.fieldErrors.password} />
       </div>
 
-        <div className={styles.forgotPasswordRow}>
-          <Link href="/forgot-password" className={styles.forgotPasswordLink}>
-            Esqueceu sua senha?
-          </Link>
-        </div>
+      <div className={styles.forgotPasswordRow}>
+        <Link href="/forgot-password" className={styles.forgotPasswordLink}>
+          Esqueceu sua senha?
+        </Link>
+      </div>
 
       <Button type="submit" disabled={pending}>
         <LogIn size={18} /> {pending ? "Entrando..." : "Entrar na Conta"}

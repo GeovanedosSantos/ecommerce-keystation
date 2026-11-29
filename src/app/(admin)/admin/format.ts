@@ -10,4 +10,3 @@ const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
 
 export const formatDate = (iso: string) => dateFormatter.format(new Date(iso));
 export const formatDateTime = (iso: string) => dateTimeFormatter.format(new Date(iso));
-export const formatCurrency = (value: number) => `R$ ${value.toFixed(2).replace(".", ",")}`;

@@ -6,7 +6,7 @@ import { PageContainer } from "@/components/ui/PageContainer/PageContainer";
 import { SectionHeader } from "@/components/ui/SectionHeader/SectionHeader";
 import { getCart } from "@/core/modules/cart/cart.service";
 import { getSession } from "@/infra/session-cookie";
-import { formatBRL } from "./format";
+import { formatCents } from "@/utils/formatter/price";
 import ConfirmOrderForm from "./ConfirmOrderForm";
 import styles from "./checkout.module.css";
 
@@ -28,7 +28,7 @@ async function CheckoutContent() {
               <li key={item.variantId} className={styles.item}>
                 <CoverImage src={item.coverPath} alt={item.title} size="thumb" />
                 <span className={styles.itemTitle}>{item.title}</span>
-                <strong className={styles.itemPrice}>{formatBRL(item.priceCents)}</strong>
+                <strong className={styles.itemPrice}>{formatCents(item.priceCents)}</strong>
               </li>
             ))}
           </ul>
@@ -40,12 +40,12 @@ async function CheckoutContent() {
           <h2>Resumo da Compra</h2>
           <div className={styles.summaryRow}>
             <span>{cart.items.length} {cart.items.length === 1 ? "jogo" : "jogos"}</span>
-            <span>{formatBRL(totals.subtotalCents)}</span>
+            <span>{formatCents(totals.subtotalCents)}</span>
           </div>
           {totals.discountCents > 0 && (
             <div className={styles.summaryRow}>
               <span>Desconto{cart.coupon ? ` (${cart.coupon.code})` : ""}</span>
-              <span className={styles.free}>- {formatBRL(totals.discountCents)}</span>
+              <span className={styles.free}>- {formatCents(totals.discountCents)}</span>
             </div>
           )}
           <div className={styles.summaryRow}>
@@ -54,7 +54,7 @@ async function CheckoutContent() {
           </div>
           <div className={`${styles.summaryRow} ${styles.totalRow}`}>
             <span>Total a Pagar</span>
-            <span>{formatBRL(totals.totalCents)}</span>
+            <span>{formatCents(totals.totalCents)}</span>
           </div>
 
           <ConfirmOrderForm />

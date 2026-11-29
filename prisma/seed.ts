@@ -119,6 +119,30 @@ const PRODUCTS: SeedProduct[] = [
     ],
   },
   {
+    slug: "cyberpunk-2077-phantom-liberty",
+    title: "Cyberpunk 2077: Phantom Liberty",
+    category: Category.DLC,
+    baseSlug: "cyberpunk-2077",
+    developer: "CD PROJEKT RED",
+    publisher: "CD PROJEKT",
+    coverPath: steam(2138330, "capsule_616x353.jpg"),
+    trailerYoutubeId: "kfX9n_G0N2Y",
+    description:
+      "Phantom Liberty é uma expansão de suspense e espionagem para Cyberpunk 2077. V, um mercenário aprimorado com cibernéticas, se junta ao agente secreto Solomon Reed para desvendar uma rede de traições e intrigas políticas.\n\nExplore Dogtown, um novo distrito de Night City, com novas habilidades, armas, implantes e veículos. Requer o jogo base Cyberpunk 2077.",
+    genres: ["Ação", "RPG"],
+    gallery: [
+      steam(2138330, "ss_5c4b46c61d7d1d5903835a68eac6582b4e62367f.1920x1080.jpg"),
+      steam(2138330, "ss_0976dd58d12a6faf07cbd2c7713a2fdb4d151896.1920x1080.jpg"),
+      steam(2138330, "ss_2d24468f7ca6dfe4cb79017db119e14f76ad9886.1920x1080.jpg"),
+      steam(2138330, "ss_3ab6296c6827b4f2fd825f52be317b748ccce079.1920x1080.jpg"),
+    ],
+    systemRequirements: CYBERPUNK_REQUIREMENTS,
+    keyPrefix: "CP77P",
+    variants: [
+      { platform: "Steam", price: "99.90", discountPercent: 40, releaseDate: "2023-09-26", keys: 5 },
+    ],
+  },
+  {
     slug: "cyberpunk-2077-ultimate-edition",
     title: "Cyberpunk 2077: Ultimate Edition",
     category: Category.SPECIAL_EDITION,
@@ -310,6 +334,44 @@ const PRODUCTS: SeedProduct[] = [
     keyPrefix: "FH5XX",
     variants: [
       { platform: "Steam", price: "249.00", discountPercent: 50, releaseDate: "2021-11-09", keys: 5 },
+    ],
+  },
+  {
+    slug: "hades",
+    title: "Hades",
+    category: Category.GAME,
+    developer: "Supergiant Games",
+    publisher: "Supergiant Games",
+    coverPath: steam(1145360, "capsule_616x353.jpg"),
+    trailerYoutubeId: "Bz8l935Bv0Y",
+    description:
+      "Desafie o deus dos mortos enquanto você batalha para sair do Submundo neste roguelike dos mesmos criadores de Bastion, Transistor e Pyre.\n\nComo Zagreus, o príncipe imortal do Submundo, use os poderes e as armas lendárias do Olimpo, fortaleça-se a cada tentativa de fuga e conheça uma história que avança a cada vez que você cai.",
+    genres: ["Ação", "Indie", "RPG"],
+    gallery: [
+      steam(1145360, "ss_c0fed447426b69981cf1721756acf75369801b31.1920x1080.jpg"),
+      steam(1145360, "ss_fa48b583bfd1423561c6efdd6690b30acd85887c.1920x1080.jpg"),
+      steam(1145360, "ss_68300459a8c3daacb2ec687adcdbf4442fcc4f47.1920x1080.jpg"),
+      steam(1145360, "ss_bcb499a0dd001f4101823f99ec5094d2872ba6ee.1920x1080.jpg"),
+    ],
+    systemRequirements: {
+      minimum: {
+        os: "Windows 7 SP1",
+        processor: "Dual Core 2.4 GHz",
+        ram: gb(4),
+        gpu: "1 GB de VRAM / DirectX 10+",
+        disk_space: gb(15),
+      },
+      recommended: {
+        os: "Windows 7 SP1",
+        processor: "Dual Core 3.0 GHz+",
+        ram: gb(8),
+        gpu: "2 GB de VRAM / DirectX 10+",
+        disk_space: gb(20),
+      },
+    },
+    keyPrefix: "HADES",
+    variants: [
+      { platform: "Steam", price: "73.99", discountPercent: 75, releaseDate: "2020-09-17", keys: 5 },
     ],
   },
 ];

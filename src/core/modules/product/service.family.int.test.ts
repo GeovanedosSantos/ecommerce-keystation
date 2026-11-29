@@ -1,12 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/infra/prisma";
 import { resetDatabase } from "@/test/db";
-import { createProduct, getPublishedEditions, listEditionFamilySlugs } from "./service";
+import { createProduct, getPublishedFamily, listFamilySlugs } from "./service";
 
 beforeEach(resetDatabase);
 afterAll(() => prisma.$disconnect());
 
-describe("getPublishedEditions", () => {
+describe("getPublishedFamily", () => {
     /** Cria um produto; com `published`, ganha uma variant Steam publicada. */
     async function product(
         title: string,
@@ -40,7 +40,7 @@ describe("getPublishedEditions", () => {
         await product("Cyberpunk 2077 Ultimate", "SPECIAL_EDITION", { baseProductId: base.id });
         await product("Cyberpunk 2077 Deluxe", "SPECIAL_EDITION", { baseProductId: base.id });
 
-        expect(titles(await getPublishedEditions(base))).toEqual([
+        expect(titles(await getPublishedFamily(base))).toEqual([
             "Cyberpunk 2077 Deluxe",
             "Cyberpunk 2077 Ultimate",
         ]);
@@ -53,18 +53,24 @@ describe("getPublishedEditions", () => {
         });
         await product("Cyberpunk 2077 Deluxe", "SPECIAL_EDITION", { baseProductId: base.id });
 
-        expect(titles(await getPublishedEditions(ultimate))).toEqual([
+        expect(titles(await getPublishedFamily(ultimate))).toEqual([
             "Cyberpunk 2077",
             "Cyberpunk 2077 Deluxe",
         ]);
     });
 
-    it("não trata DLC como edição do jogo", async () => {
+    it("mostra a DLC no jogo base e, na DLC, só o jogo base necessário para ativá-la", async () => {
         const base = await product("Cyberpunk 2077", "GAME");
+        await product("Cyberpunk 2077 Ultimate", "SPECIAL_EDITION", { baseProductId: base.id });
         const dlc = await product("Phantom Liberty", "DLC", { baseProductId: base.id });
+        await product("Outra DLC", "DLC", { baseProductId: base.id });
 
-        expect(await getPublishedEditions(base)).toEqual([]);
-        expect(await getPublishedEditions(dlc)).toEqual([]);
+        expect(titles(await getPublishedFamily(base))).toEqual([
+            "Outra DLC",
+            "Phantom Liberty",
+            "Cyberpunk 2077 Ultimate",
+        ]);
+        expect(titles(await getPublishedFamily(dlc))).toEqual(["Cyberpunk 2077"]);
     });
 
     it("ignora edições sem variant publicada", async () => {
@@ -74,7 +80,7 @@ describe("getPublishedEditions", () => {
             published: false,
         });
 
-        expect(await getPublishedEditions(base)).toEqual([]);
+        expect(await getPublishedFamily(base)).toEqual([]);
     });
 
     it("não mistura edições de outro jogo", async () => {
@@ -82,7 +88,7 @@ describe("getPublishedEditions", () => {
         const witcher = await product("The Witcher 3", "GAME");
         await product("The Witcher 3 GOTY", "SPECIAL_EDITION", { baseProductId: witcher.id });
 
-        expect(await getPublishedEditions(cyberpunk)).toEqual([]);
+        expect(await getPublishedFamily(cyberpunk)).toEqual([]);
     });
 
     it("retorna só os campos usados no card, com as variants publicadas", async () => {
@@ -91,7 +97,7 @@ describe("getPublishedEditions", () => {
             baseProductId: base.id,
         });
 
-        expect(await getPublishedEditions(base)).toEqual([
+        expect(await getPublishedFamily(base)).toEqual([
             {
                 id: ultimate.id,
                 slug: ultimate.slug,
@@ -110,25 +116,26 @@ describe("getPublishedEditions", () => {
     });
 });
 
-describe("listEditionFamilySlugs", () => {
+describe("listFamilySlugs", () => {
     async function product(title: string, category: "GAME" | "DLC" | "SPECIAL_EDITION", baseProductId?: string) {
         return createProduct({ category, title, description: "x", baseProductId });
     }
 
-    it("inclui o jogo base e as edições especiais, mesmo sem variant publicada, e deixa DLCs de fora", async () => {
+    it("lista as páginas que mostram o produto, mesmo sem variant publicada", async () => {
         const base = await product("Cyberpunk 2077", "GAME");
         const ultimate = await product("Cyberpunk 2077 Ultimate", "SPECIAL_EDITION", base.id);
         await product("Cyberpunk 2077 Deluxe", "SPECIAL_EDITION", base.id);
         const dlc = await product("Phantom Liberty", "DLC", base.id);
 
-        expect((await listEditionFamilySlugs(ultimate)).sort()).toEqual([
+        expect((await listFamilySlugs(ultimate)).sort()).toEqual([
             "cyberpunk-2077",
             "cyberpunk-2077-deluxe",
         ]);
-        expect((await listEditionFamilySlugs(base)).sort()).toEqual([
+        expect((await listFamilySlugs(base)).sort()).toEqual([
             "cyberpunk-2077-deluxe",
             "cyberpunk-2077-ultimate",
+            "phantom-liberty",
         ]);
-        expect(await listEditionFamilySlugs(dlc)).toEqual([]);
+        expect(await listFamilySlugs(dlc)).toEqual(["cyberpunk-2077"]);
     });
 });

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
-import type { Category } from "@/generated/prisma/enums";
-import { ProductStatus } from "@/generated/prisma/enums";
+import { Category, ProductStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/infra/prisma";
 import type { CatalogSort } from "./schema";
 
@@ -36,6 +35,7 @@ const catalogRowSchema = z.object({
     title: z.string(),
     developer: z.string().nullable(),
     cover_path: z.string().nullable(),
+    category: z.enum(Category),
     platform_name: z.string(),
     price_cents: z.number().int(),
     effective_cents: z.number().int(),
@@ -135,6 +135,7 @@ function listingSql(filters: CatalogSqlFilters, sort: CatalogSort): Prisma.Sql {
                 p.title,
                 p.developer,
                 p.cover_path,
+                p.category::text AS category,
                 pl.name AS platform_name,
                 ROUND(v.price * 100)::int AS price_cents,
                 ROUND(v.price * (100 - COALESCE(ap.discount_percent, 0)))::int AS effective_cents,
@@ -174,7 +175,7 @@ export function catalogPageSql(filters: CatalogSqlFilters): Prisma.Sql {
             LIMIT ${filters.limit} OFFSET ${filters.offset}
         )
         SELECT
-            variant_id, slug, title, developer, cover_path, platform_name,
+            variant_id, slug, title, developer, cover_path, category, platform_name,
             price_cents, effective_cents, discount_percent, total,
             EXISTS (
                 SELECT 1 FROM "key" k

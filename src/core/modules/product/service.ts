@@ -18,14 +18,14 @@ import {
 } from "./schema";
 import { productSearchFields } from "./search-fields";
 import {
-    editionSelect,
+    familySelect,
     productWithVariantsInclude,
     publishedProductInclude,
     variantWithPlatformInclude,
     type AdminProductDetail,
     type AdminProductListItem,
     type CatalogOptions,
-    type ProductEdition,
+    type FamilyProduct,
     type ProductWithVariants,
     type PublishedProduct,
     type SystemRequirements,
@@ -125,45 +125,49 @@ export async function getVariantsAvailability(
     }));
 }
 
-export async function getPublishedEditions(
+/**
+ * Quem a família do produto inclui:
+ * - jogo base: as edições especiais e as DLCs dele;
+ * - edição especial: o jogo base e as outras edições especiais (as DLCs ficam na página do base);
+ * - DLC: o jogo base, que é necessário para ativá-la.
+ */
+function familyWhere(
     product: Pick<PublishedProduct, "id" | "category" | "baseProductId">,
-): Promise<ProductEdition[]> {
-    if (product.category === Category.DLC) {
-        return [];
+): Prisma.ProductWhereInput {
+    if (product.category === Category.GAME) {
+        return { baseProductId: product.id };
     }
-
-    // Numa edição especial, a família é a do jogo base; no jogo base, é ele mesmo.
+    if (product.category === Category.DLC) {
+        return product.baseProductId ? { id: product.baseProductId } : { id: { in: [] } };
+    }
     const baseId = product.baseProductId ?? product.id;
+    return { OR: [{ id: baseId }, { baseProductId: baseId, category: Category.SPECIAL_EDITION }] };
+}
 
+/** Os produtos da família (ver `familyWhere`) com variant publicada, para os cards da página. */
+export async function getPublishedFamily(
+    product: Pick<PublishedProduct, "id" | "category" | "baseProductId">,
+): Promise<FamilyProduct[]> {
     return prisma.product.findMany({
         where: {
-            id: { not: product.id },
-            OR: [{ id: baseId }, { baseProductId: baseId, category: Category.SPECIAL_EDITION }],
+            AND: [familyWhere(product), { id: { not: product.id } }],
             variants: { some: { status: ProductStatus.PUBLISHED } },
         },
         // A ordem do enum no Postgres é GAME, DLC, SPECIAL_EDITION: o jogo base vem primeiro.
         orderBy: [{ category: "asc" }, { title: "asc" }],
-        select: editionSelect,
+        select: familySelect,
     });
 }
 
 /**
- * Slugs das outras páginas cuja seção "Outras edições" mostra este produto: o jogo base e as
- * edições especiais da mesma família. DLCs não entram em "Outras edições".
+ * Slugs das outras páginas que mostram este produto nos cards da família (ver `familyWhere`):
+ * mudar o produto exige invalidar o cache delas também.
  */
-export async function listEditionFamilySlugs(
+export async function listFamilySlugs(
     product: Pick<ProductWithVariants, "id" | "category" | "baseProductId">,
 ): Promise<string[]> {
-    if (product.category === Category.DLC) {
-        return [];
-    }
-
-    const baseId = product.baseProductId ?? product.id;
     const family = await prisma.product.findMany({
-        where: {
-            id: { not: product.id },
-            OR: [{ id: baseId }, { baseProductId: baseId, category: Category.SPECIAL_EDITION }],
-        },
+        where: { AND: [familyWhere(product), { id: { not: product.id } }] },
         select: { slug: true },
     });
 

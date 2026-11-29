@@ -36,6 +36,7 @@ import {
 } from "./SystemRequirementsField";
 import { TrailerField } from "./TrailerField";
 import { VariantsEditor, newVariantDraft, type VariantDraft } from "./VariantsEditor";
+import { formatReais } from "@/utils/formatter/price";
 import styles from "../admin.module.css";
 
 type UploadedImageItem = {
@@ -54,10 +55,6 @@ function parsePriceInput(raw: string): number {
   const normalized = raw.replace(/[^\d,.]/g, "").replace(",", ".");
   const parsed = Number.parseFloat(normalized);
   return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function formatPricePreview(value: number): string {
-  return `R$ ${value.toFixed(2).replace(".", ",")}`;
 }
 
 export function GameForm({
@@ -796,7 +793,7 @@ export function GameForm({
                 <div className={styles.livePreviewPriceRow}>
                   <span className={styles.livePreviewPrice}>
                     {variants.length > 1 && "A partir de "}
-                    {formatPricePreview(previewPrice)}
+                    {formatReais(previewPrice)}
                   </span>
                   <div className={styles.livePreviewCartBtn}>
                     <ShoppingCart size={16} />

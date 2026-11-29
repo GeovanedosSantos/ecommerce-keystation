@@ -7,7 +7,8 @@ import { ArrowLeft } from "lucide-react";
 import { NotFoundError } from "@/core/errors";
 import { applyPercentDiscount, toCents } from "@/core/modules/cart/pricing";
 import { getPromotion } from "@/core/modules/promotion/service";
-import { formatCurrency, formatDateTime } from "../../format";
+import { formatDateTime } from "../../format";
+import { formatReais } from "@/utils/formatter/price";
 import { PROMOTION_STATUS } from "../status";
 import styles from "../../admin.module.css";
 
@@ -76,9 +77,9 @@ async function PromotionLoader({ params }: { params: Promise<{ id: string }> }) 
                     <td>
                       <strong className={styles.discountText}>-{item.discountPercent}%</strong>
                     </td>
-                    <td>{formatCurrency(item.price)}</td>
+                    <td>{formatReais(item.price)}</td>
                     <td>
-                      {formatCurrency(
+                      {formatReais(
                         applyPercentDiscount(toCents(item.price), item.discountPercent) / 100,
                       )}
                     </td>

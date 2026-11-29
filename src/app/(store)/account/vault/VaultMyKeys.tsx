@@ -166,11 +166,19 @@ function VaultKeyCard({ item, onRevealed }: VaultKeyCardProps) {
 }
 
 export function VaultMyKeys({ profile, keys }: { profile: AccountProfile; keys: UserKey[] }) {
-  const [items, setItems] = useState(keys);
+  // Só os códigos revelados agora ficam no estado. A lista vem sempre das props: com cacheComponents
+  // o Next guarda o estado da página ao navegar (<Activity>), e uma cópia em useState não veria o
+  // reembolso que tirou a chave do cofre.
+  const [revealedCodes, setRevealedCodes] = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState<TabFilter>("all");
 
+  const items = keys.map((key) => {
+    const keyCode = revealedCodes[key.id];
+    return keyCode ? { ...key, revealed: true, keyCode } : key;
+  });
+
   function handleRevealed(id: string, keyCode: string) {
-    setItems((prev) => prev.map((k) => (k.id === id ? { ...k, revealed: true, keyCode } : k)));
+    setRevealedCodes((prev) => ({ ...prev, [id]: keyCode }));
   }
 
   const totalKeys = items.length;

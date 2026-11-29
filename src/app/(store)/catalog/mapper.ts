@@ -29,6 +29,7 @@ export function toGameCard(item: CatalogItem, inCart: boolean): GameCardProps {
     developer: item.developer ?? "",
     platform: item.platform.name,
     platformSlug: item.platform.slug,
+    isDlc: item.category === "DLC",
     inCart,
     inStock: item.inStock,
   };

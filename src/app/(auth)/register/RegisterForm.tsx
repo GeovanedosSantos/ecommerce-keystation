@@ -5,7 +5,9 @@ import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { AuthForm } from "@/components/ui/AuthCard/AuthCard";
 import { Button } from "@/components/ui/Button/Button";
+import { FieldError } from "@/components/ui/FieldError/FieldError";
 import { FormField } from "@/components/ui/FormField/FormField";
+import { PasswordInput } from "@/components/ui/PasswordInput/PasswordInput";
 import styles from "./register.module.css";
 import { registerAction, type RegisterFormState } from "./actions";
 
@@ -13,17 +15,6 @@ const initialState: RegisterFormState = {
   fieldErrors: {},
   values: { fullName: "", email: "" },
 };
-
-const errorStyle = { color: "#f87171", fontSize: "0.85rem", marginTop: "4px" };
-
-function FieldError({ messages }: { messages?: string[] }) {
-  if (!messages?.length) return null;
-  return (
-    <span role="alert" style={errorStyle}>
-      {messages[0]}
-    </span>
-  );
-}
 
 export default function RegisterForm() {
   const [state, formAction, pending] = useActionState(
@@ -62,11 +53,10 @@ export default function RegisterForm() {
       </div>
 
       <div>
-        <FormField label="Senha">
-          <input
+        <FormField label="Senha" htmlFor="password">
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             placeholder="••••••••"
             autoComplete="new-password"
           />
@@ -75,11 +65,10 @@ export default function RegisterForm() {
       </div>
 
       <div>
-        <FormField label="Confirmar Senha">
-          <input
+        <FormField label="Confirmar Senha" htmlFor="confirmPassword">
+          <PasswordInput
             id="confirmPassword"
             name="confirmPassword"
-            type="password"
             placeholder="••••••••"
             autoComplete="new-password"
           />

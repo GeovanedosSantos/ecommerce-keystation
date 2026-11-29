@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { TicketPercent } from "lucide-react";
 import { listCoupons, type AdminCouponListItem } from "@/core/modules/coupon/service";
-import { formatCurrency, formatDate } from "../format";
+import { formatDate } from "../format";
+import { formatReais } from "@/utils/formatter/price";
 import styles from "../admin.module.css";
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 function formatDiscount(coupon: AdminCouponListItem): string {
   return coupon.discountType === "PERCENTAGE"
     ? `${coupon.discountValue}%`
-    : formatCurrency(coupon.discountValue);
+    : formatReais(coupon.discountValue);
 }
 
 function formatPeriod({ startsAt, endsAt }: AdminCouponListItem): string {
@@ -56,7 +57,7 @@ async function CouponsLoader() {
             <tr key={coupon.id}>
               <td className={styles.orderId}>{coupon.code}</td>
               <td>{formatDiscount(coupon)}</td>
-              <td>{coupon.minOrderAmount === null ? "—" : formatCurrency(coupon.minOrderAmount)}</td>
+              <td>{coupon.minOrderAmount === null ? "—" : formatReais(coupon.minOrderAmount)}</td>
               <td>
                 {coupon.usedCount}
                 {coupon.maxUses !== null && ` / ${coupon.maxUses}`}

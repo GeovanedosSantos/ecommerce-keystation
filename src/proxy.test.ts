@@ -94,3 +94,26 @@ describe("proxy - proteção de rotas administrativas", () => {
     expect(response.status).toBe(200);
   });
 });
+
+describe("proxy - páginas só para visitantes", () => {
+  it("deixa o visitante sem sessão abrir o login", async () => {
+    mockVerifySessionToken.mockResolvedValueOnce(null);
+
+    const response = await proxy(buildRequest("/login"));
+
+    expect(response.status).toBe(200);
+  });
+
+  it.each([
+    ["CUSTOMER", "/login", "http://localhost:3000/"],
+    ["CUSTOMER", "/register", "http://localhost:3000/"],
+    ["ADMIN", "/login", "http://localhost:3000/admin"],
+  ])("redireciona %s logado que abre %s para %s", async (role, path, location) => {
+    mockVerifySessionToken.mockResolvedValueOnce({ userId: "user-1", role });
+
+    const response = await proxy(buildRequest(path, "token"));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(location);
+  });
+});

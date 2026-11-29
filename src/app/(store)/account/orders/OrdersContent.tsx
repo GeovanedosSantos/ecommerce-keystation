@@ -6,7 +6,7 @@ import { ChevronRight, ShoppingBag } from "lucide-react";
 import { PageContainer } from "@/components/ui/PageContainer/PageContainer";
 import type { AccountProfile } from "@/core/modules/account/service";
 import type { UserOrder } from "@/core/modules/order/history.service";
-import { formatBRL } from "@/app/(store)/checkout/format";
+import { formatCents } from "@/utils/formatter/price";
 import { AccountSidebar } from "../AccountSidebar";
 import {
   STATUS_CLASS,
@@ -117,7 +117,7 @@ export function OrdersContent({ profile, orders }: { profile: AccountProfile; or
                             </div>
                           </td>
                           <td data-label="Total" className={styles.orderTotal}>
-                            {formatBRL(order.totalCents)}
+                            {formatCents(order.totalCents)}
                           </td>
                           <td data-label="Status">
                             <span className={`${styles.statusBadge} ${STATUS_CLASS[group]}`}>

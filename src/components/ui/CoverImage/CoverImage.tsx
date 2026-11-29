@@ -59,7 +59,7 @@ export function CoverImage({ src, alt, size = "card", sizes, href, children }: C
 interface CoverBadgeProps {
   /** primary = roxo sólido (ex.: desconto); glass = fundo escuro translúcido (ex.: categoria, plataforma). */
   tone?: "primary" | "glass";
-  position?: "top-left" | "top-right" | "bottom-left";
+  position?: "top-left" | "top-right" | "bottom-left" | "bottom-right";
   children: ReactNode;
 }
 
@@ -67,6 +67,7 @@ const POSITION_CLASS = {
   "top-left": styles.topLeft,
   "top-right": styles.topRight,
   "bottom-left": styles.bottomLeft,
+  "bottom-right": styles.bottomRight,
 } as const;
 
 export function CoverBadge({ tone = "glass", position = "top-left", children }: CoverBadgeProps) {
