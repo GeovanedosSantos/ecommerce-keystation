@@ -19,6 +19,7 @@ import {
   createProduct,
   createVariant,
   deleteProduct,
+  getAdminProductBySlug,
   listFamilySlugs,
   updateProduct,
   updateVariant,
@@ -121,7 +122,9 @@ function revalidateCatalogAndAdmin(slug?: string, previousSlug?: string) {
 }
 
 /** As páginas da mesma família (jogo base, edições e DLCs) mostram este produto nos cards. */
-async function revalidateFamily(product: ProductWithVariants) {
+async function revalidateFamily(
+  product: Pick<ProductWithVariants, "id" | "category" | "baseProductId">,
+) {
   for (const slug of await listFamilySlugs(product)) {
     updateTag(productCacheTag(slug));
   }
@@ -247,15 +250,19 @@ export async function deleteAdminGameAction(
   }
 }
 
-export async function toggleVariantStatusAction(
+/** Publica ou oculta o jogo em todas as plataformas. O status de cada uma fica no formulário de edição. */
+export async function toggleProductStatusAction(
   slug: string,
-  variantId: string,
   nextStatus: ProductStatus,
 ): Promise<{ ok: true } | ActionFailure> {
   try {
     await requireAdmin();
-    await updateVariant(slug, variantId, { status: nextStatus });
+    const product = await getAdminProductBySlug(slug);
+    for (const variant of product.variants) {
+      await updateVariant(slug, variant.id, { status: nextStatus });
+    }
     revalidateCatalogAndAdmin(slug);
+    await revalidateFamily(product);
     return { ok: true };
   } catch (error) {
     return mapActionError(error);

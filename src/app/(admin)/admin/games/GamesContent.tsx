@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { AdminProductListItem } from "@/core/modules/product/types";
 import { ProductStatus } from "@/generated/prisma/enums";
-import { deleteAdminGameAction, toggleVariantStatusAction } from "./actions";
+import { deleteAdminGameAction, toggleProductStatusAction } from "./actions";
 import { formatReais } from "@/utils/formatter/price";
 import styles from "../admin.module.css";
 
@@ -44,18 +44,11 @@ export function GamesContent({
     );
   });
 
-  function handleToggleStatus(
-    slug: string,
-    variantId: string,
-    currentStatus: ProductStatus,
-  ) {
-    const nextStatus =
-      currentStatus === ProductStatus.PUBLISHED
-        ? ProductStatus.DISABLED
-        : ProductStatus.PUBLISHED;
+  function handleToggleStatus(slug: string, isPublished: boolean) {
+    const nextStatus = isPublished ? ProductStatus.DISABLED : ProductStatus.PUBLISHED;
 
     startTransition(async () => {
-      const res = await toggleVariantStatusAction(slug, variantId, nextStatus);
+      const res = await toggleProductStatusAction(slug, nextStatus);
       if (!res.ok) {
         setFeedback({ type: "error", message: res.message });
         return;
@@ -257,20 +250,10 @@ export function GamesContent({
                               type="button"
                               className={styles.iconActionBtn}
                               disabled={isPending}
-                              onClick={() =>
-                                handleToggleStatus(
-                                  product.slug,
-                                  primaryVariant.id,
-                                  primaryVariant.status,
-                                )
-                              }
-                              title={
-                                primaryVariant.status === ProductStatus.PUBLISHED
-                                  ? "Ocultar do catálogo"
-                                  : "Publicar no catálogo"
-                              }
+                              onClick={() => handleToggleStatus(product.slug, isPublished)}
+                              title={isPublished ? "Ocultar do catálogo" : "Publicar no catálogo"}
                             >
-                              {primaryVariant.status === ProductStatus.PUBLISHED ? (
+                              {isPublished ? (
                                 <EyeOff size={14} />
                               ) : (
                                 <Eye size={14} />
