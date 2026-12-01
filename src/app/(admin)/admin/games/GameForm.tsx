@@ -57,7 +57,17 @@ function parsePriceInput(raw: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function GameForm({
+/**
+ * Com `cacheComponents`, o Next mantém a página escondida ao navegar e o `useState` guardaria os dados
+ * de quando o formulário abriu (ex: o status alterado pelo olho na listagem). A `key` recria o formulário
+ * a cada navegação nova; o `router.refresh()` depois de salvar não muda o `bfcacheId`.
+ */
+export function GameForm(props: GameFormProps) {
+  const { bfcacheId } = useRouter();
+  return <GameFormContent key={bfcacheId} {...props} />;
+}
+
+function GameFormContent({
   mode,
   options,
   initialProduct,
