@@ -29,9 +29,9 @@ export function RelatedProducts({ title, headingId, products, platformId, cartVa
         {products.map((item) => {
           // `withAvailability` só mantém produtos com pelo menos uma variant publicada.
           const variant =
-            item.variants.find(({ platform }) => platform.id === platformId) ??
-            item.variants[0];
+            item.variants.find(({ platform }) => platform.id === platformId)
 
+        if (!variant) return null;
           return (
             <li key={item.id} className={styles.item}>
               <GameCard

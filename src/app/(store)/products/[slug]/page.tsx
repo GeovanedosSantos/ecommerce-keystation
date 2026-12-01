@@ -65,9 +65,9 @@ export default async function ProductDetailPage({
 
   const requirements = variant.platform.hasSystemRequirements ? product.systemRequirements : null;
 
-  // As expansões ficam numa seção própria, separadas das edições do jogo.
-  const expansions = product.family.filter((edition) => edition.category === "DLC");
-  const editions = product.family.filter((edition) => edition.category !== "DLC");
+  const samePlatform = product.family.filter((edition) => edition.variants.some(({ platform }) => platform.id === variant.platform.id));
+  const expansions = samePlatform.filter((edition) => edition.category === "DLC");
+  const editions = samePlatform.filter((edition) => edition.category !== "DLC"); 
   const isDlc = product.category === "DLC";
   const baseGame = isDlc ? editions.find((edition) => edition.category === "GAME") : undefined;
   const mainGenre = product.genres[0];
