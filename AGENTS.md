@@ -124,7 +124,7 @@ Paleta moderna e vibrante (estilo Cyberpunk/Twitch), excelente para chamar aten�
 - Busca de jogos através de barra de pesquisa.
 - Filtros no catálogo por gênero, faixa de preço e desenvolvedora.
 - Ordenação por Menor Preço, Maior Preço e Relevância.
-- Página de detalhes do produto com imagens/trailer, sinopse, requisitos de sistema, preço e avaliações.
+- Página de detalhes do produto com imagens/trailer, sinopse, requisitos de sistema e preço.
 - Paginação no catálogo de jogos.
 
 ### 5.2. Carrinho e Checkout
@@ -137,9 +137,8 @@ Paleta moderna e vibrante (estilo Cyberpunk/Twitch), excelente para chamar aten�
 
 ### 5.3. Autenticação e Gestão de Conta
 - Cadastro de usuários: Nome Completo, E-mail, Senha, Confirmação de Senha e checkbox de Termos de Serviço.
-- Login via e-mail/senha e login social (Google/Steam).
-- Solicitação de recuperação de senha via link por e-mail.
-- Edição de dados no painel da conta (avatar, nome e senha).
+- Login via e-mail e senha.
+- Edição de dados no painel da conta (nome e senha).
 
 ### 5.4. Área do Cliente e Inventário
 - Histórico de pedidos ("Meus Pedidos") com data, itens, valor total e status (Pendente, Aprovado, Cancelado).
